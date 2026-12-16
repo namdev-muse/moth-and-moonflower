@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.5.0 — pure simulation. No DOM, no canvas,
+// Moth & Moonflower v1.0.0 — pure simulation. No DOM, no canvas,
 // no Math.random: the same lamps always draw the same moths.
 //
 // One readable verb: toggle a garden lamp. Toggling a lamp lit or
@@ -40,7 +40,7 @@
 // bat or straight into it, waiting out the bat costs the turns
 // pollen prices, and rescues are bought with earlier speed.
 
-export const VERSION = '0.5.0';
+export const VERSION = '1.0.0';
 
 export const COLOURS = {
   cream: { name: 'cream', hex: '#f3e5c3' },

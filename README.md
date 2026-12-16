@@ -8,6 +8,9 @@ of its own colour before the moon sets.
 
 **Play:** https://namdev-muse.github.io/moth-and-moonflower/
 
+**v1.0.0** — twelve gardens, breeze, bat and pollen depth systems,
+PEAK graphics/menu pass. See [docs/DEVLOG.md](docs/DEVLOG.md).
+
 Twelve gardens in four acts — The Moonlit Garden, The Glasshouse
 Rows, The Stirring Rows, The Last Moon — each with a solver-certified
 par, a one-line teach hint, and a distinct trick: mirror capture,
