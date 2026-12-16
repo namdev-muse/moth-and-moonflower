@@ -61,6 +61,13 @@ already defined and unit-tested in the sim; later gardens wake them.
   point lights, blooming moonflowers, a conservatory glasshouse
   backdrop, fireflies, particle bursts, and Web Audio chimes, flutter
   noise and night ambience. Desktop-first 1920×1080, portrait-fit.
+- Feel (v0.3.0): every event has a pose — lamps flare with a pulse
+  ring and settle, moths crouch, bank and trail pollen dust, a
+  wrong-colour flower makes its moth dart and recoil while the bloom
+  flinches, basking and hedge-shadow read in the world, deliveries
+  burst the flower open. Toasts queue one event at a time, inputs
+  pressed mid-flight are buffered, each lamp chimes its own note,
+  and the HUD moon thins to a crescent as moonset approaches.
 - Bot gates prove the gardens can't be blundered through: random
   toggle+Flutter (0/500 seeded per garden), all-lamps-on spam,
   same-toggle-repeat, single-lamp spam and no-input all fail every

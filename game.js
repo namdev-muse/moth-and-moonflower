@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.2.0 — Three.js view over the pure sim in
+// Moth & Moonflower v0.3.0 — Three.js view over the pure sim in
 // physics.js. A moonlit conservatory garden: deep indigo night,
 // silver-green hedges, cream moonflowers, amber lamps, patterned
 // moths. Toggle lamps for free, Flutter to drift every moth one
@@ -35,7 +35,12 @@ function ensureAudio() {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const master = ctx.createGain();
   master.gain.value = save.settings.muted ? 0 : save.settings.volume / 100 * 0.9;
-  master.connect(ctx.destination);
+  // Gentle bus compression so chime + whoosh + crickets sit together
+  // instead of stacking into a spike on a delivery turn.
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.ratio.value = 5;
+  comp.attack.value = 0.004; comp.release.value = 0.24;
+  master.connect(comp); comp.connect(ctx.destination);
   audio = { ctx, master, ambience: null };
   startAmbience();
   return audio;
@@ -91,13 +96,54 @@ function startAmbience() {
   };
   setTimeout(chirp, 1800);
 }
+// The night pad breathes up as lamps light and moths settle —
+// music lift tied to garden state, never to a timer.
+function liftAmbience() {
+  if (!audio || !audio.ambience) return;
+  const lit = state ? state.lamps.filter(Boolean).length : 0;
+  const settled = state ? state.moths.filter((m) => m.delivered).length : 0;
+  const target = save.settings.music ? 0.03 + lit * 0.008 + settled * 0.009 : 0;
+  audio.ambience.gain.linearRampToValueAtTime(
+    target, audio.ctx.currentTime + 0.8);
+}
+// Each lamp has its own voice on a pentatonic ladder, so the ear
+// learns which lamp flared before the eye finds it.
+const LAMP_VOICES = [880, 988, 1175, 1319];
 const sfx = {
-  toggleLit() { tone(880, 0.22, { gain: 0.12 }); tone(1318, 0.3, { gain: 0.07, delay: 0.05 }); },
-  toggleDark() { tone(660, 0.2, { gain: 0.09, slide: 440 }); },
-  flutter() { noiseBurst(0.32, 0.14, 900); tone(523, 0.25, { gain: 0.05, slide: 784 }); },
-  delivered() { [659, 880, 1175].forEach((f, i) => tone(f, 0.4, { gain: 0.11, delay: i * 0.09 })); },
-  denial() { tone(196, 0.22, { type: 'triangle', gain: 0.13, slide: 147 }); },
-  wrong() { tone(392, 0.18, { type: 'triangle', gain: 0.1, slide: 311 }); },
+  toggleLit(i = 0) {
+    const base = LAMP_VOICES[i % LAMP_VOICES.length];
+    tone(base, 0.22, { gain: 0.11 });
+    tone(base * 1.5, 0.32, { gain: 0.06, delay: 0.05 });
+    noiseBurst(0.08, 0.03, 3200);
+  },
+  toggleDark(i = 0) {
+    const base = LAMP_VOICES[i % LAMP_VOICES.length];
+    tone(base * 0.75, 0.22, { gain: 0.08, slide: base * 0.5 });
+  },
+  flutter(moving = 1) {
+    noiseBurst(0.34, 0.1 + moving * 0.02, 820 + moving * 90);
+    tone(523, 0.26, { gain: 0.045, slide: 784 });
+  },
+  delivered(settled = 1) {
+    // The arpeggio climbs as the garden fills: later blooms sing higher.
+    const root = [659, 740, 831, 932][Math.min(3, settled - 1)] || 659;
+    [1, 1.335, 1.782].forEach((m, i) => tone(root * m, 0.42, { gain: 0.1, delay: i * 0.085 }));
+  },
+  denial() {
+    tone(196, 0.22, { type: 'triangle', gain: 0.13, slide: 147 });
+    noiseBurst(0.07, 0.05, 300);
+  },
+  wrong() {
+    tone(392, 0.16, { type: 'triangle', gain: 0.1, slide: 349 });
+    tone(311, 0.2, { type: 'triangle', gain: 0.09, delay: 0.11, slide: 262 });
+  },
+  bask() { tone(1047, 0.3, { gain: 0.05 }); tone(1568, 0.24, { gain: 0.03, delay: 0.07 }); },
+  shadow() { noiseBurst(0.18, 0.05, 520); tone(330, 0.2, { gain: 0.04, slide: 294 }); },
+  moonset(left) {
+    // A low silver tick as the moon thins; pitch rises with urgency.
+    tone(left <= 1 ? 1568 : 1175, 0.16, { gain: 0.07 });
+    if (left <= 1) tone(2093, 0.22, { gain: 0.05, delay: 0.14 });
+  },
   won() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.55, { gain: 0.11, delay: i * 0.12 })); },
   lost() { [392, 330, 262].forEach((f, i) => tone(f, 0.5, { type: 'triangle', gain: 0.1, delay: i * 0.18 })); },
   hover() { tone(1175, 0.06, { gain: 0.025 }); },
@@ -389,8 +435,16 @@ function buildLamp(lampDef) {
       emissive: 0x39406e, emissiveIntensity: 0.4 }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.05;
   g.add(ring);
+  // Expanding silver ring on toggle: the flare's anticipation beat,
+  // readable across the whole garden in under a second.
+  const pulse = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.028, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffd68c, transparent: true, opacity: 0,
+      depthWrite: false }));
+  pulse.rotation.x = Math.PI / 2; pulse.position.y = 0.07;
+  g.add(pulse);
   g.userData = { lampId: lampDef.id };
-  return { group: g, globeMat, light, glow, ring, flare: 0, litVisual: 0 };
+  return { group: g, globe, globeMat, light, glow, ring, pulse,
+    flare: 0, litVisual: 0, pop: 0 };
 }
 
 function buildFlower(flowerDef) {
@@ -427,8 +481,8 @@ function buildFlower(flowerDef) {
   }
   const centreMat = new THREE.MeshStandardMaterial({
     color: hex, emissive: new THREE.Color(hex), emissiveIntensity: 0.55, roughness: 0.4 });
-  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), centreMat);
-  centre.scale.y = 0.62;
+  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), centreMat);
+  centre.scale.y = 0.66;
   head.add(centre);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex, color: new THREE.Color(hex), transparent: true, opacity: 0.32,
@@ -437,12 +491,19 @@ function buildFlower(flowerDef) {
   head.add(glow);
   g.add(head);
   // colour ring on the soil so the match reads from any angle
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 6, 28),
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.06, 6, 28),
     new THREE.MeshStandardMaterial({ color: hex, emissive: new THREE.Color(hex),
-      emissiveIntensity: 0.5, roughness: 0.5 }));
+      emissiveIntensity: 0.65, roughness: 0.5 }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.05;
   g.add(ring);
-  return { group: g, head, petals, centreMat, glow, bloom: 0.25, bloomTarget: 0.25 };
+  // Bloom-burst ring, fired when its moth settles (or shies).
+  const pulse = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 6, 36),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), transparent: true,
+      opacity: 0, depthWrite: false }));
+  pulse.rotation.x = Math.PI / 2; pulse.position.y = 0.08;
+  g.add(pulse);
+  return { group: g, head, petals, centreMat, glow, pulse,
+    bloom: 0.25, bloomTarget: 0.25, burstPulse: 0, shy: 0 };
 }
 
 function buildMoth(mothDef) {
@@ -480,9 +541,9 @@ function buildMoth(mothDef) {
   [-1, 1].forEach((s) => {
     const pivot = new THREE.Group();
     pivot.position.set(s * 0.07, 0.1, -0.05);
-    const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), wingMat);
+    const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), wingMat);
     wing.rotation.x = -Math.PI / 2;
-    wing.position.x = s * 0.46;
+    wing.position.x = s * 0.42;
     if (s < 0) wing.scale.x = -1;
     wing.castShadow = true;
     pivot.add(wing);
@@ -493,9 +554,32 @@ function buildMoth(mothDef) {
     new THREE.MeshStandardMaterial({ color: hex, emissive: new THREE.Color(hex),
       emissiveIntensity: 0.65, roughness: 0.5 }));
   ring.rotation.x = Math.PI / 2;
-  g.add(ring);
+  // Not added to g: the ground ring must stay flat under the moth
+  // while the body banks/pitches. buildBoard parents it to the board.
   return { group: g, wings, ring, flapPhase: Math.random() * 6, pos: new THREE.Vector3(),
-    anim: null, delivered: false };
+    anim: null, delivered: false, land: 0, yaw: 0, bank: 0, trailAt: 0 };
+}
+
+// Moths sharing a cell fan out around it instead of merging into
+// one sprite that hides the flower beneath. Delivered moths sit
+// centred on their bloom. Purely visual; the sim never sees it.
+function cellOffsets(moths) {
+  const byCell = new Map();
+  moths.forEach((m, i) => {
+    if (m.delivered) return;
+    const k = m.x + ',' + m.y;
+    if (!byCell.has(k)) byCell.set(k, []);
+    byCell.get(k).push(i);
+  });
+  const offsets = moths.map(() => ({ x: 0, z: 0 }));
+  for (const idxs of byCell.values()) {
+    if (idxs.length < 2) continue;
+    idxs.forEach((idx, j) => {
+      const a = (j / idxs.length) * Math.PI * 2 + 0.6;
+      offsets[idx] = { x: Math.cos(a) * 0.3, z: Math.sin(a) * 0.3 };
+    });
+  }
+  return offsets;
 }
 
 function buildBoard(lv) {
@@ -559,31 +643,41 @@ function buildBoard(lv) {
     board.add(view.group);
     return view;
   });
-  mothViews = lv.moths.map((mothDef) => {
+  const startOffsets = cellOffsets(lv.moths);
+  mothViews = lv.moths.map((mothDef, i) => {
     const view = buildMoth(mothDef);
     const p = cellPos(lv, mothDef.x, mothDef.y);
-    view.pos.set(p.x, 1.05, p.z);
+    view.pos.set(p.x + startOffsets[i].x, 1.05, p.z + startOffsets[i].z);
     view.group.position.copy(view.pos);
     board.add(view.group);
+    view.ring.position.set(view.pos.x, 0.06, view.pos.z);
+    board.add(view.ring);
     return view;
   });
   frameCamera(lv);
 }
 
+let camIntroAt = 0;
 function frameCamera(lv) {
   const aspect = innerWidth / innerHeight;
-  camera.fov = aspect < 0.75 ? 56 : 42;
+  const portrait = aspect < 0.75;
+  camera.fov = portrait ? 56 : 42;
   camera.updateProjectionMatrix();
-  const needW = (lv.w * CELL) / 2 + 1.6;
-  const needH = (lv.h * CELL) / 2 + 1.4;
+  // Per-garden framing: tall courts (6x9) get headroom for the HUD
+  // strip and lamp bar; wide gardens shift right of the garden card
+  // on desktop and centre up in portrait where the card docks low.
+  const needW = (lv.w * CELL) / 2 + (portrait ? 0.9 : 1.9);
+  const needH = (lv.h * CELL) / 2 + (lv.h >= 8 ? 2.1 : 1.55);
   const vFov = THREE.MathUtils.degToRad(camera.fov) / 2;
   const distW = needW / (Math.tan(vFov) * aspect);
   const distH = needH / Math.tan(vFov);
-  const dist = Math.max(distW, distH) * 1.04 + 1.1;
-  camera.userData.basePos = new THREE.Vector3(-0.65, dist * 0.82, dist * 0.78);
-  camera.userData.lookAt = new THREE.Vector3(-0.65, 0.35, -0.4);
+  const dist = Math.max(distW, distH) * 1.03 + 1.0;
+  const shiftX = portrait ? 0 : -0.65;
+  camera.userData.basePos = new THREE.Vector3(shiftX, dist * 0.82, dist * 0.78);
+  camera.userData.lookAt = new THREE.Vector3(shiftX, 0.3, lv.h >= 8 ? -0.15 : -0.4);
   camera.position.copy(camera.userData.basePos);
   camera.lookAt(camera.userData.lookAt);
+  camIntroAt = performance.now();
 }
 
 // ---------------- particles ----------------
@@ -639,12 +733,42 @@ function updateParticles(dt) {
 
 // ---------------- UI helpers ----------------
 let toastTimer = null;
-function toast(msg, ms = 2600) {
+const toastQueue = [];
+function showToast(msg, kind) {
+  const el = $('toast');
   $('toast-text').textContent = msg;
-  $('toast').classList.add('show');
+  el.className = 'toast show' + (kind ? ' toast-' + kind : '');
   $('sr-status').textContent = msg;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
+  // Reading time scales with length; a queued next line cuts in
+  // sooner so a busy turn never leaves stale text on screen.
+  const ms = toastQueue.length ? 1700
+    : Math.min(5200, Math.max(2400, 1500 + msg.length * 30));
+  toastTimer = setTimeout(() => {
+    if (toastQueue.length) {
+      const next = toastQueue.shift();
+      showToast(next.msg, next.kind);
+    } else {
+      el.classList.remove('show');
+    }
+  }, ms);
+}
+function toast(msg, kind = null) {
+  toastQueue.length = 0; // a direct toast pre-empts the queue
+  showToast(msg, kind);
+}
+// A busy Flutter can name three events at once. Queue them one by
+// one (deliveries first, caller sorts) instead of stacking every
+// sentence into a single toast that fades before it can be read.
+function toastEvents(lines) {
+  if (!lines.length) return;
+  const shown = lines.slice(0, 3);
+  if (lines.length > 3) {
+    shown.push({ msg: `…and ${lines.length - 3} more stirrings in the garden.`, kind: null });
+  }
+  toastQueue.length = 0;
+  toastQueue.push(...shown.slice(1));
+  showToast(shown[0].msg, shown[0].kind);
 }
 function introBanner(text) {
   $('intro-text').textContent = text;
@@ -663,12 +787,18 @@ function pop(text, worldPos, size = 21) {
   setTimeout(() => el.remove(), 1200);
 }
 function denialFeedback(msg) {
-  toast(msg);
+  toast(msg, 'denial');
   sfx.denial();
   const bar = $('lampbar');
   bar.classList.remove('shake');
   void bar.offsetWidth;
   bar.classList.add('shake');
+  const flutterBtn = $('btn-flutter');
+  flutterBtn.classList.remove('denied');
+  void flutterBtn.offsetWidth;
+  flutterBtn.classList.add('denied');
+  document.body.classList.add('denial-flash');
+  setTimeout(() => document.body.classList.remove('denial-flash'), 260);
   if (save.settings.shake) shakeTrauma = Math.min(1, shakeTrauma + 0.22);
 }
 
@@ -722,19 +852,28 @@ function refreshMenu() {
 }
 
 // ---------------- game flow ----------------
+// One buffered input while moths are mid-flight: a toggle or Flutter
+// pressed during the 560ms arc fires the moment they land, instead
+// of being swallowed. Latest press wins; restage clears it.
+let pendingAction = null;
 function startLevel(id) {
   level = levelById(id) || LEVELS[0];
   state = createState(level, { pollen: save.pollen });
   selectedLamp = 0;
   animating = false;
+  pendingAction = null;
+  toastQueue.length = 0;
   buildBoard(level);
   buildLampButtons();
   buildCardRows();
   $('hint').textContent = level.hint;
   showScreen('play');
   syncHud();
+  liftAmbience();
   introBanner(`Garden ${level.id} — ${level.name}`);
-  toast(level.hint, 4200);
+  // The hint lives on the garden card; only toast it where the card
+  // hides it (portrait), so it never duplicates on desktop.
+  if (innerWidth < 760) toast(level.hint);
 }
 function buildLampButtons() {
   const row = $('lamp-row');
@@ -774,9 +913,24 @@ function syncHud() {
   $('hud-turns').textContent = `Turn ${state.turns} / ${budget} · par ${level.par}`;
   const settled = state.moths.filter((m) => m.delivered).length;
   $('hud-settled').textContent = `Settled ${settled}/${state.moths.length}`;
-  $('hud-score').textContent = (state.status === 'won' ? scoreFor(level, state) : 0) + ' pts';
+  // Projected score (mirrors scoreFor) so the number moves with
+  // every toggle and turn instead of sitting at 0 until the win.
+  const projected = state.status === 'won' ? scoreFor(level, state)
+    : state.status === 'lost' ? 0
+      : Math.max(100, 1000 + left * 150 - state.toggles * 5);
+  $('hud-score').textContent = (state.status === 'playing' ? '~' : '') + projected + ' pts';
+  $('hud-score').title = state.status === 'playing'
+    ? 'Projected score if every moth settled this turn' : 'Score';
   $('hud-bar').style.width = Math.min(100, state.turns / budget * 100) + '%';
   $('hud-par-marker').style.left = (level.par / budget * 100) + '%';
+  // Moonset pressure: the HUD moon thins to a crescent as turns run
+  // out, the count pulses inside three turns, and the whole garden
+  // vignette deepens. State only — never a suggested move.
+  const spent = budget ? state.turns / budget : 0;
+  document.documentElement.style.setProperty('--moon-shadow', (spent * 16).toFixed(1) + 'px');
+  $('hud-moon').classList.toggle('moon-near', left <= 3 && state.status === 'playing');
+  $('hud-moon').classList.toggle('moon-last', left <= 1 && state.status === 'playing');
+  document.body.classList.toggle('moonset-near', left <= 3 && state.status === 'playing');
   level.lamps.forEach((lamp, i) => {
     const btn = $('lamp-btn-' + lamp.id);
     if (!btn) return;
@@ -795,79 +949,149 @@ function syncHud() {
   $('btn-flutter').classList.toggle('dark', !anyLit);
 }
 function toggleLamp(lampId) {
-  if (screen !== 'play' || animating) return { ok: false };
+  if (screen !== 'play') return { ok: false };
+  if (animating) { pendingAction = { type: 'toggle', lampId }; return { ok: false, buffered: true }; }
   const r = applyToggle(level, state, lampId);
   if (!r.ok) { denialFeedback(r.message); return r; }
   const idx = level.lamps.findIndex((l) => l.id === lampId);
   selectedLamp = idx;
-  lampViews[idx].flare = 1;
+  const view = lampViews[idx];
+  view.flare = 1;
+  view.pop = 1; // anticipation overshoot, settles in the loop
   if (state.lamps[idx]) {
-    sfx.toggleLit();
+    sfx.toggleLit(idx);
     if (save.settings.flash) {
-      burst(lampViews[idx].group.position.clone().setY(1.85), '#ffbe6e', 16, 1.1);
+      burst(view.group.position.clone().setY(1.85), '#ffbe6e', 18, 1.15);
     }
-  } else sfx.toggleDark();
+  } else {
+    sfx.toggleDark(idx);
+    if (save.settings.flash) {
+      burst(view.group.position.clone().setY(1.85), '#9aa5c8', 8, 0.55);
+    }
+  }
+  const btn = $('lamp-btn-' + lampId);
+  if (btn) {
+    btn.classList.remove('btn-pop');
+    void btn.offsetWidth;
+    btn.classList.add('btn-pop');
+  }
   syncHud();
+  liftAmbience();
   return r;
 }
 function flutter() {
-  if (screen !== 'play' || animating) return { ok: false };
+  if (screen !== 'play') return { ok: false };
+  if (animating) { pendingAction = { type: 'flutter' }; return { ok: false, buffered: true }; }
   const r = applyFlutter(level, state);
   if (!r.ok) { denialFeedback(r.message); return r; }
-  sfx.flutter();
+  const moving = r.events.filter((e) => e.type === 'step' || e.type === 'delivered').length;
+  sfx.flutter(Math.max(1, moving));
   animating = true;
   syncHud();
-  // Animate each moth along its event path (step / breeze / scare).
+  liftAmbience();
+  // Animate each moth along its event path. Every event kind gets
+  // its own pose so the outcome reads in the world, not only in
+  // the toast: step/delivered arc, wrong-flower darts and recoils,
+  // bask hops in lamplight, hedge-shadow sinks and folds.
   const moves = new Map();
   for (const ev of r.events) {
-    if ((ev.type === 'step' || ev.type === 'delivered' || ev.type === 'breeze'
-      || ev.type === 'bat-scare') && ev.from && ev.to) {
+    if (['step', 'delivered', 'breeze', 'bat-scare', 'wrong-flower',
+      'bask', 'shadow'].includes(ev.type) && ev.from) {
       const idx = state.moths.findIndex((m) => m.name === ev.moth);
-      if (idx >= 0) moves.set(idx, ev);
+      if (idx >= 0 && (!moves.has(idx) || ev.type === 'bat-scare')) moves.set(idx, ev);
     }
   }
+  const offsets = cellOffsets(state.moths);
   const startedAt = performance.now();
   const DURATION = 560;
   state.moths.forEach((moth, i) => {
     const view = mothViews[i];
     const ev = moves.get(i);
-    if (ev) {
-      const from = cellPos(level, ev.from.x, ev.from.y);
-      const to = cellPos(level, ev.to.x, ev.to.y);
+    const cell = cellPos(level, moth.x, moth.y);
+    const rest = new THREE.Vector3(cell.x + offsets[i].x,
+      moth.delivered ? 1.12 : 1.05, cell.z + offsets[i].z);
+    if (ev && ev.to) {
       view.anim = {
-        from: new THREE.Vector3(from.x, 1.05, from.z),
-        to: new THREE.Vector3(to.x, moth.delivered ? 1.12 : 1.05, to.z),
+        kind: ev.type, from: view.pos.clone(), to: rest,
+        start: startedAt + i * 70, duration: DURATION, ev,
+      };
+    } else if (ev && ev.type === 'wrong-flower' && ev.at) {
+      const at = cellPos(level, ev.at.x, ev.at.y);
+      view.anim = {
+        kind: 'shy', from: view.pos.clone(), to: rest,
+        toward: new THREE.Vector3(at.x, 1.05, at.z),
+        start: startedAt + i * 70, duration: DURATION, ev,
+      };
+    } else if (ev) {
+      view.anim = {
+        kind: ev.type, from: view.pos.clone(), to: rest,
         start: startedAt + i * 70, duration: DURATION, ev,
       };
     } else {
-      view.anim = { from: view.pos.clone(), to: view.pos.clone(),
-        start: startedAt + i * 70, duration: DURATION, ev: null, hop: true };
+      // Settled or untouched moth: a small hop to its (possibly
+      // re-fanned) resting spot.
+      view.anim = { kind: 'hop', from: view.pos.clone(), to: rest,
+        start: startedAt + i * 70, duration: DURATION, ev: null };
     }
   });
-  const notable = r.events.filter((e) => ['delivered', 'wrong-flower', 'shadow',
-    'bask', 'bat-scare', 'breeze'].includes(e.type));
+  const kindOf = { delivered: 'good', 'wrong-flower': 'denial',
+    'bat-scare': 'denial', bask: 'good', shadow: null, breeze: null };
+  const notable = r.events
+    .filter((e) => e.type in kindOf)
+    .sort((a, b) => (a.type === 'delivered' ? 0 : 1) - (b.type === 'delivered' ? 0 : 1));
   setTimeout(() => {
     animating = false;
+    let settledNow = state.moths.filter((m) => m.delivered).length;
     for (const ev of r.events) {
-      if (ev.type === 'delivered') {
-        const idx = state.moths.findIndex((m) => m.name === ev.moth);
-        const view = mothViews[idx];
+      const idx = state.moths.findIndex((m) => m.name === ev.moth);
+      const view = idx >= 0 ? mothViews[idx] : null;
+      if (ev.type === 'delivered' && view) {
         view.delivered = true;
         const flower = flowerViews[level.flowers.findIndex(
           (f) => f.colour === ev.colour)];
-        if (flower) flower.bloomTarget = 1;
-        burst(view.pos.clone().setY(1.25), COLOURS[ev.colour].hex, 42, 1.9);
-        burst(view.pos.clone().setY(1.25), '#fff6dd', 18, 1.2);
-        pop(`${ev.moth} settled ✦`, view.pos.clone().setY(1.7), 22);
-        sfx.delivered();
+        if (flower) { flower.bloomTarget = 1.15; flower.burstPulse = 1; }
+        burst(view.pos.clone().setY(1.25), COLOURS[ev.colour].hex, 46, 2.0);
+        burst(view.pos.clone().setY(1.25), '#fff6dd', 20, 1.25);
+        pop(`${ev.moth} settled ✦`, view.pos.clone().setY(1.75), 22);
+        sfx.delivered(settledNow);
         if (save.settings.shake) shakeTrauma = Math.min(1, shakeTrauma + 0.18);
       }
-      if (ev.type === 'wrong-flower') { sfx.wrong(); }
+      if (ev.type === 'wrong-flower' && view) {
+        sfx.wrong();
+        const flower = flowerViews[level.flowers.findIndex(
+          (f) => f.colour === ev.flowerColour)];
+        if (flower) { flower.shy = 1; flower.burstPulse = 0.7; }
+        pop(`${ev.moth} shies away`, view.pos.clone().setY(1.7), 16);
+        if (save.settings.flash) {
+          burst(view.pos.clone().setY(1.15), COLOURS[ev.flowerColour].hex, 12, 0.8);
+        }
+      }
+      if (ev.type === 'bask' && view) {
+        sfx.bask();
+        pop(`${ev.moth} basks`, view.pos.clone().setY(1.7), 15);
+        burst(view.pos.clone().setY(1.5), '#ffbe6e', 14, 0.7);
+      }
+      if (ev.type === 'shadow' && view) {
+        sfx.shadow();
+        pop(`${ev.moth} in hedge shadow`, view.pos.clone().setY(1.55), 15);
+      }
     }
-    if (notable.length) toast(notable.map((e) => e.message).join(' '), 3400);
+    if (notable.length) {
+      toastEvents(notable.map((e) => ({ msg: e.message, kind: kindOf[e.type] })));
+    }
     syncHud();
-    if (state.status === 'won') finishWin();
-    else if (state.status === 'lost') finishLoss();
+    liftAmbience();
+    const budget = budgetOf(level, state);
+    const left = budget - state.turns;
+    if (state.status === 'playing' && left <= 3 && left > 0) sfx.moonset(left);
+    if (state.status === 'won') { pendingAction = null; finishWin(); }
+    else if (state.status === 'lost') { pendingAction = null; finishLoss(); }
+    else if (pendingAction) {
+      const next = pendingAction;
+      pendingAction = null;
+      if (next.type === 'toggle') toggleLamp(next.lampId);
+      else flutter();
+    }
   }, DURATION + state.moths.length * 70 + 60);
   return r;
 }
@@ -891,7 +1115,9 @@ function finishWin() {
     `Every moth settled in ${state.turns} turns (par ${level.par}, ${spare} to spare) — ${score} pts, rank ${rank}. `
     + (level.id < LEVELS.length ? 'The next garden waits beyond the hedge.' : 'The whole round is settled under this moon.');
   $('btn-next').textContent = level.id < LEVELS.length ? 'Next garden' : 'Back to the garden gate';
-  setTimeout(() => showScreen('complete'), 650);
+  // Let the bloom burst land before the panel arrives, so the
+  // final garden is seen settled, not hidden behind the modal.
+  setTimeout(() => { if (screen === 'play') showScreen('complete'); }, 1250);
 }
 function finishLoss() {
   sfx.lost();
@@ -899,7 +1125,7 @@ function finishLoss() {
   $('gameover-text').textContent =
     `Moonset closed ${level.name} with ${settled} of ${state.moths.length} moths settled. `
     + 'Restage and rearrange the light — toggles are free, and the nearest lit lamp always wins each moth.';
-  setTimeout(() => showScreen('gameover'), 650);
+  setTimeout(() => { if (screen === 'play') showScreen('gameover'); }, 1000);
 }
 
 // ---------------- input ----------------
@@ -982,7 +1208,9 @@ addEventListener('keydown', (e) => {
   if (screen === 'play') {
     if (key >= '1' && key <= '4') {
       const idx = Number(key) - 1;
-      if (level.lamps[idx]) { ensureAudio(); toggleLamp(level.lamps[idx].id); }
+      ensureAudio();
+      if (level.lamps[idx]) toggleLamp(level.lamps[idx].id);
+      else denialFeedback(`There is no lamp ${key} in this garden — only ${level.lamps.length} stand here.`);
     } else if (key === ' ') {
       e.preventDefault(); ensureAudio(); flutter();
     } else if (key === 'arrowleft' || key === 'arrowright') {
@@ -1025,12 +1253,27 @@ function animate() {
     ff.position.y = Math.sin(elapsed * 0.7) * 0.16;
     ff.material.opacity = 0.65 + Math.sin(elapsed * 2.1) * 0.25;
   }
-  // lamps: lit visual eases toward sim state (or ambient in menu)
+  // Moonlight thins as moonset approaches (play only).
+  if (state && level && screen === 'play') {
+    const spentFrac = state.turns / Math.max(1, budgetOf(level, state));
+    moonLight.intensity += ((1.75 - spentFrac * 0.55) - moonLight.intensity) * Math.min(1, dt * 2);
+  } else {
+    moonLight.intensity += (1.75 - moonLight.intensity) * Math.min(1, dt * 2);
+  }
+  // lamps: lit visual eases toward sim state (or ambient in menu);
+  // toggle pop overshoots then settles, pulse ring expands outward
   lampViews.forEach((view, i) => {
     const target = menuAmbient ? (i % 2 === 0 ? 1 : 0.25)
       : (state && state.lamps[i] ? 1 : 0);
     view.litVisual += (target - view.litVisual) * Math.min(1, dt * 7);
     view.flare = Math.max(0, view.flare - dt * 2.6);
+    view.pop = Math.max(0, view.pop - dt * 2.4);
+    const popScale = 1 + Math.sin(view.pop * Math.PI) * 0.09;
+    view.globe.scale.setScalar(popScale);
+    const pulseT = 1 - view.pop;
+    view.pulse.scale.setScalar(1 + pulseT * 3.2);
+    view.pulse.material.opacity = view.pop > 0 && save.settings.flash
+      ? view.pop * 0.75 : 0;
     const flicker = 0.92 + Math.sin(elapsed * 11 + i * 2.4) * 0.05
       + Math.sin(elapsed * 23 + i) * 0.03;
     view.light.intensity = view.litVisual * 14 * flicker + view.flare * 10;
@@ -1042,41 +1285,123 @@ function animate() {
     view.ring.material.emissiveIntensity =
       (screen === 'play' && i === selectedLamp) ? 1.5 + Math.sin(elapsed * 5) * 0.6 : 0.4;
   });
-  // flowers bloom toward their target; gentle sway
+  // flowers bloom toward their target; burst ring + shy recoil
   flowerViews.forEach((view, i) => {
     view.bloom += (view.bloomTarget - view.bloom) * Math.min(1, dt * 3.2);
+    view.burstPulse = Math.max(0, view.burstPulse - dt * 1.8);
+    view.shy = Math.max(0, view.shy - dt * 2.2);
+    const shyDip = Math.sin(view.shy * Math.PI) * 0.45;
     view.petals.forEach((pivot) => {
-      pivot.rotation.z = -(0.95 - view.bloom * 0.85);
+      pivot.rotation.z = -(0.95 - view.bloom * 0.85) - shyDip * 0.5;
     });
-    view.head.rotation.z = Math.sin(elapsed * 0.9 + i * 1.7) * 0.045;
+    view.head.rotation.z = Math.sin(elapsed * 0.9 + i * 1.7) * 0.045
+      + Math.sin(elapsed * 26) * shyDip * 0.14;
+    const headScale = 1 + Math.sin(view.burstPulse * Math.PI) * 0.22;
+    view.head.scale.setScalar(headScale);
     view.head.position.y = 0.92 + Math.sin(elapsed * 1.3 + i) * 0.02;
     view.glow.material.opacity = 0.22 + view.bloom * 0.5;
+    const pulseT = 1 - view.burstPulse;
+    view.pulse.scale.setScalar(1 + pulseT * 2.6);
+    view.pulse.material.opacity = view.burstPulse > 0 && save.settings.flash
+      ? view.burstPulse * 0.8 : 0;
   });
-  // moths: hover, wing flap, arc animation
+  // moths: hover, wing flap, arc animation with banking + trails
   mothViews.forEach((view, i) => {
     let flapSpeed = view.delivered ? 3.2 : 9;
+    let flapAmp = view.delivered ? 0.26 : 0.4;
+    let targetBank = 0;
+    let pitch = 0;
     if (view.anim) {
       const t = Math.min(1, Math.max(0, (now - view.anim.start) / view.anim.duration));
-      const ease = 1 - Math.pow(1 - t, 3);
-      view.pos.lerpVectors(view.anim.from, view.anim.to, ease);
-      view.pos.y += Math.sin(t * Math.PI) * (view.anim.hop ? 0.14 : 0.42);
-      const dir = view.anim.to.clone().sub(view.anim.from);
-      if (dir.lengthSq() > 0.001) {
-        view.group.rotation.y = Math.atan2(-dir.x, -dir.z) + Math.PI;
+      const kind = view.anim.kind;
+      // Anticipation crouch in the first beat, then launch.
+      const crouch = t < 0.16 ? Math.sin(t / 0.16 * Math.PI) * 0.09 : 0;
+      if (kind === 'shy') {
+        // Dart 40% toward the wrong flower, recoil home.
+        const out = Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.42;
+        view.pos.lerpVectors(view.anim.from, view.anim.toward, out);
+        view.pos.y = view.anim.from.y + Math.sin(t * Math.PI) * 0.3 - crouch;
+        const dir = view.anim.toward.clone().sub(view.anim.from);
+        if (dir.lengthSq() > 0.001) view.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
+        flapSpeed = 34; flapAmp = 0.62;
+        targetBank = Math.sin(t * Math.PI) * 0.5;
+      } else if (kind === 'shadow') {
+        // Sink into hedge shadow, wings folding.
+        view.pos.lerpVectors(view.anim.from, view.anim.to, t);
+        view.pos.y = view.anim.from.y - Math.sin(t * Math.PI) * 0.34;
+        flapSpeed = 4; flapAmp = 0.16;
+        pitch = Math.sin(t * Math.PI) * 0.22;
+      } else if (kind === 'bask') {
+        view.pos.lerpVectors(view.anim.from, view.anim.to, t);
+        view.pos.y = view.anim.from.y + Math.sin(t * Math.PI) * 0.34 - crouch;
+        flapSpeed = 15; flapAmp = 0.6;
+        pitch = -Math.sin(t * Math.PI) * 0.18;
+      } else {
+        const ease = 1 - Math.pow(1 - t, 3);
+        view.pos.lerpVectors(view.anim.from, view.anim.to, ease);
+        view.pos.y += Math.sin(t * Math.PI) * (kind === 'hop' ? 0.14 : 0.44) - crouch;
+        const dir = view.anim.to.clone().sub(view.anim.from);
+        if (dir.lengthSq() > 0.001) {
+          const wantYaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
+          let dy = wantYaw - view.yaw;
+          while (dy > Math.PI) dy -= Math.PI * 2;
+          while (dy < -Math.PI) dy += Math.PI * 2;
+          view.yaw += dy * Math.min(1, dt * 10);
+          targetBank = THREE.MathUtils.clamp(-dy * 0.55, -0.55, 0.55)
+            * Math.sin(t * Math.PI);
+        }
+        pitch = -Math.sin(t * Math.PI) * 0.24;
+        // Wing timing: fast launch, glide at the arc's crest,
+        // flare again for the landing.
+        const glide = Math.sin(t * Math.PI);
+        flapSpeed = 30 - glide * 15;
+        flapAmp = 0.58 - glide * 0.24;
+        // Pollen-dust trail while genuinely travelling.
+        if (kind !== 'hop' && t > 0.12 && t < 0.88 && now - view.trailAt > 55
+          && save.settings.flash) {
+          view.trailAt = now;
+          burst(view.pos.clone().setY(view.pos.y - 0.08),
+            COLOURS[state.moths[i].colour].hex, 2, 0.22);
+        }
       }
-      flapSpeed = 26;
-      if (t >= 1) { view.pos.copy(view.anim.to); view.anim = null; }
+      if (t >= 1) {
+        view.pos.copy(view.anim.to);
+        view.anim = null;
+        view.land = 1; // landing settle squash
+      }
+    } else if (!view.delivered && state && level && screen === 'play') {
+      // Idle moths face their nearest lit lamp — the seeking rule
+      // made visible in the world. No lamp lit: slow wander.
+      let best = null; let bestD = Infinity;
+      level.lamps.forEach((lamp, li) => {
+        if (!state.lamps[li]) return;
+        const d = Math.abs(lamp.x - state.moths[i].x) + Math.abs(lamp.y - state.moths[i].y);
+        if (d < bestD) { bestD = d; best = lamp; }
+      });
+      if (best) {
+        const p = cellPos(level, best.x, best.y);
+        const wantYaw = Math.atan2(-(p.x - view.pos.x), -(p.z - view.pos.z)) + Math.PI;
+        let dy = wantYaw - view.yaw;
+        while (dy > Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        view.yaw += dy * Math.min(1, dt * 3.2);
+        targetBank = THREE.MathUtils.clamp(-dy * 0.3, -0.35, 0.35);
+      } else {
+        view.yaw += Math.sin(elapsed * 0.6 + view.flapPhase) * dt * 0.35;
+      }
     }
+    view.bank += (targetBank - view.bank) * Math.min(1, dt * 8);
+    view.land = Math.max(0, view.land - dt * 3.4);
+    const squash = 1 - Math.sin(view.land * Math.PI) * 0.14;
+    view.group.scale.set(1 + (1 - squash) * 0.7, squash, 1);
     const hover = Math.sin(elapsed * 2.4 + view.flapPhase) * 0.055;
     view.group.position.set(view.pos.x, view.pos.y + hover, view.pos.z);
-    view.ring.position.y = -view.pos.y - hover + 0.06;
-    const flap = Math.sin(elapsed * flapSpeed + view.flapPhase) * (view.delivered ? 0.3 : 0.55);
+    view.group.rotation.set(pitch, view.yaw, view.bank);
+    view.ring.position.set(view.pos.x, 0.06, view.pos.z);
+    const flap = Math.sin(elapsed * flapSpeed + view.flapPhase) * flapAmp;
     view.wings.forEach(({ pivot, side }) => {
       pivot.rotation.z = side * (0.18 + flap);
     });
-    if (!view.anim && !view.delivered) {
-      view.group.rotation.y += Math.sin(elapsed * 0.6 + view.flapPhase) * 0.0016;
-    }
   });
   updateParticles(dt);
   // camera: menu drift, play framing, shake trauma
@@ -1085,10 +1410,17 @@ function animate() {
     const drift = menuAmbient ? Math.sin(elapsed * 0.14) * 1.5 : 0;
     shakeTrauma = Math.max(0, shakeTrauma - dt * 2.2);
     const shake = save.settings.shake ? shakeTrauma * shakeTrauma * 0.32 : 0;
+    // Garden-entry dolly: settle from a touch farther/higher into
+    // the framed shot over ~1s (menu keeps its slow drift instead).
+    const introT = menuAmbient ? 1
+      : Math.min(1, (now - camIntroAt) / 1000);
+    const introEase = 1 - Math.pow(1 - introT, 3);
+    const pull = 1 + (1 - introEase) * 0.13;
     camera.position.set(
       base.x + drift + (Math.random() - 0.5) * shake,
-      base.y + (menuAmbient ? Math.sin(elapsed * 0.11) * 0.5 : 0) + (Math.random() - 0.5) * shake,
-      base.z);
+      base.y * pull + (menuAmbient ? Math.sin(elapsed * 0.11) * 0.5 : 0)
+        + (Math.random() - 0.5) * shake,
+      base.z * pull);
     camera.lookAt(camera.userData.lookAt);
   }
   renderer.render(scene, camera);

@@ -1,6 +1,6 @@
 {
   "name": "moth-and-moonflower",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Moth & Moonflower — a 3D night-garden lamp puzzle. Toggle the garden lamps, Flutter, and settle every moth on its matching moonflower before moonset.",
   "type": "module",
   "private": true,

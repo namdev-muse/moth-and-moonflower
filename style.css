@@ -1,4 +1,4 @@
-/* Moth & Moonflower v0.2.0 — moonlit conservatory glasshouse UI.
+/* Moth & Moonflower v0.3.0 — moonlit conservatory glasshouse UI.
    Deep indigo glass panes, silver filigree rules, amber lamplight
    accents, elegant serif small-caps. Custom-authored for this
    garden; nothing here belongs in another game. */
@@ -323,4 +323,56 @@ h2 { font-size: 32px; font-weight: 600; color: #f4ecd4; margin-bottom: 12px; }
   .panel-menu { max-width: 94vw; }
   #gardencard { top: 92px; width: 230px; }
   .hint { display: none; }
+}
+
+/* ---------- M3 feel & juice ---------- */
+:root { --moon-shadow: 0px; }
+.moon-glyph {
+  box-shadow: inset calc(var(--moon-shadow) * -1) 2px 0 rgba(24, 28, 58, 0.88),
+    0 0 14px rgba(255, 214, 140, 0.8);
+  transition: box-shadow 0.5s ease;
+}
+#btn-flutter .moon-phase {
+  box-shadow: inset calc(-7px - var(--moon-shadow)) 2px 0 rgba(122, 84, 30, 0.55),
+    0 0 12px rgba(255, 246, 221, 0.9);
+  transition: box-shadow 0.5s ease;
+}
+#hud-moon.moon-near { animation: moon-pulse 1.1s ease-in-out infinite; }
+#hud-moon.moon-last { color: #ffb37a; animation-duration: 0.65s; }
+@keyframes moon-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+body.moonset-near .vignette {
+  background: radial-gradient(ellipse at 50% 42%, transparent 44%, rgba(6, 8, 26, 0.78) 100%);
+}
+.vignette { transition: background 0.8s ease; }
+body.denial-flash .vignette {
+  background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(120, 40, 52, 0.5) 100%);
+}
+.toast-good { border-color: rgba(159, 232, 196, 0.8); }
+.toast-denial {
+  border-color: rgba(255, 160, 140, 0.9);
+  background: linear-gradient(180deg, rgba(88, 44, 58, 0.96), rgba(52, 26, 44, 0.96));
+}
+.lamp-btn.btn-pop { animation: lamp-btn-pop 0.38s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes lamp-btn-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.09) translateY(-3px); }
+  100% { transform: scale(1); }
+}
+#btn-flutter.denied { animation: flutter-denied 0.42s ease; }
+@keyframes flutter-denied {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px) rotate(-2deg); }
+  55% { transform: translateX(7px) rotate(2deg); }
+  80% { transform: translateX(-3px); }
+}
+/* The settled garden stays visible behind the bloom panel. */
+#screen-complete {
+  background: radial-gradient(ellipse at 50% 40%, rgba(10, 13, 36, 0.05), rgba(6, 8, 26, 0.34));
+}
+#screen-complete .panel { background: linear-gradient(160deg, rgba(30, 38, 80, 0.78), rgba(18, 23, 56, 0.8) 60%, rgba(24, 30, 66, 0.78)); }
+@media (prefers-reduced-motion: reduce) {
+  #hud-moon.moon-near, #btn-flutter.ready { animation: none; }
 }
