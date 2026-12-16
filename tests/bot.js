@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.5.0 — bot gates. The solver line must win
+// Moth & Moonflower v1.0.0 — bot gates. The solver line must win
 // every garden at par; random (seeded, toggle + flutter), all-lamps
 // -on flutter-spam, same-toggle-repeat, single-lamp spam and
 // no-input bots must fail every garden. Toggles are free, so

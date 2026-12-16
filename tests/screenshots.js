@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.5.0 — screenshot set for eye inspection:
+// Moth & Moonflower v1.0.0 — screenshot set for eye inspection:
 // menu + active play at 1280x720 / 2560x1080 / 1080x2340, gardens
 // 2 and 3, a denial, a flutter motion sequence (anticipation →
 // flight → settle), complete and gameover states. Saved to
