@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.1.0 — screenshot set for eye inspection:
+// Moth & Moonflower v0.2.0 — screenshot set for eye inspection:
 // menu + active play at 1280x720 / 2560x1080 / 1080x2340, gardens
 // 2 and 3, a denial, a flutter motion sequence (anticipation →
 // flight → settle), complete and gameover states. Saved to
@@ -42,8 +42,8 @@ for (const [w, h, tag] of [[1280, 720, '1280x720'], [2560, 1080, '2560x1080'],
 const game = await launchGame({ width: 1280, height: 720 });
 try {
   const { page } = game;
-  // Garden 2 + 3 active play
-  for (const id of [2, 3]) {
+  // Gardens 2, 6, 10 (tall court), 12 (finale) active play
+  for (const id of [2, 6, 10, 12]) {
     await game.goto(`?level=${id}&unlock=1`);
     await page.waitForTimeout(500);
     const line = solve(LEVELS[id - 1]);

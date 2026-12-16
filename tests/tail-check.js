@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.1.0 — tail check: deep links (?level=N,
+// Moth & Moonflower v0.2.0 — tail check: deep links (?level=N,
 // ?unlock=1) reach every garden, and the size sweep (1280x720,
 // 2560x1080, 1080x2340 portrait) has no clipped or overflowing UI
 // in menu or play. Run: node tests/tail-check.js
@@ -52,7 +52,7 @@ for (const [w, h, label] of [[1280, 720, '1280x720'], [2560, 1080, '2560x1080'],
 {
   const game = await launchGame({ width: 1280, height: 720 });
   try {
-    for (const id of [1, 2, 3]) {
+    for (const id of [1, 6, 12]) {
       await game.goto(`?level=${id}&unlock=1`);
       await game.page.waitForTimeout(350);
       const got = await game.page.evaluate(() => ({
@@ -64,7 +64,7 @@ for (const [w, h, label] of [[1280, 720, '1280x720'], [2560, 1080, '2560x1080'],
     await game.goto('?unlock=1');
     const cards = await game.page.evaluate(() =>
       [...document.querySelectorAll('.level-card')].filter((c) => !c.disabled).length);
-    check('?unlock=1 enables all garden cards', cards === 3, cards);
+    check('?unlock=1 enables all garden cards', cards === 12, cards);
     check('deep-link run: no console errors', game.errors.length === 0,
       game.errors.join(' | '));
   } finally {

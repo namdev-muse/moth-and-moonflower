@@ -1,5 +1,5 @@
-// Moth & Moonflower v0.1.0 — headless render check: menu renders
-// v0.1.0 over the live garden, denial names itself, the solver line
+// Moth & Moonflower v0.2.0 — headless render check: menu renders
+// v0.2.0 over the live garden, denial names itself, the solver line
 // wins Garden 1 through public inputs (lamp buttons + Flutter),
 // all-lamps-on spam loses, pause/settings/how screens open, and no
 // console errors anywhere. Run: node tests/render-check.js
@@ -20,9 +20,11 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is Moth & Moonflower',
     (await page.locator('#screen-menu h1').innerText()).includes('Moonflower'));
-  check('hook reports v0.1.0',
-    await page.evaluate(() => window.__moth.version) === '0.1.0');
-  check('three garden cards', await page.locator('.level-card').count() === 3);
+  check('hook reports v0.2.0',
+    await page.evaluate(() => window.__moth.version) === '0.2.0');
+  check('twelve garden cards in four acts',
+    await page.locator('.level-card').count() === 12
+    && await page.locator('.act-head').count() === 4);
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
 
   // How + settings screens (JS click: swiftshader here runs ~1fps,

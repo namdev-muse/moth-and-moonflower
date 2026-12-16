@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.1.0 — smoke tests for the pure sim:
+// Moth & Moonflower v0.2.0 — smoke tests for the pure sim:
 // level structure, solver-certified pars, named denials, movement
 // rules (nearest lamp, tie-breaks, hedge shadow, bask, wrong
 // flower), scoring, and the seeded depth systems (breeze, bat,
@@ -16,9 +16,11 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version is 0.1.0', VERSION === '0.1.0', VERSION);
-check('three M1 gardens', LEVELS.length === 3, LEVELS.length);
-check('pars sawtooth 9/10/6', LEVELS.map((l) => l.par).join('/') === '9/10/6',
+check('version is 0.1.0', VERSION === '0.2.0', VERSION);
+check('twelve gardens in four acts', LEVELS.length === 12
+  && new Set(LEVELS.map((l) => l.act)).size === 4, LEVELS.length);
+check('pars sawtooth by act', LEVELS.map((l) => l.par).join('/')
+  === '9/10/6/8/9/12/8/10/9/7/10/13',
   LEVELS.map((l) => l.par).join('/'));
 
 for (const lv of LEVELS) {
