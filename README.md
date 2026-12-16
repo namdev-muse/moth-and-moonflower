@@ -9,11 +9,12 @@ of its own colour before the moon sets.
 **Play:** https://namdev-muse.github.io/moth-and-moonflower/
 
 Twelve gardens in four acts — The Moonlit Garden, The Glasshouse
-Rows, The Hedge Maze, The Last Moon — each with a solver-certified
+Rows, The Stirring Rows, The Last Moon — each with a solver-certified
 par, a one-line teach hint, and a distinct trick: mirror capture,
 hedge bays, combo shepherding, the aqua crossing, the wrong-colour
-brake, a hedge wall to slide up, two-lamp pairs, a tall fountain
-court, a tempting centre lamp, and Moonset itself.
+brake, a hedge wall to slide up, then the breeze wakes, the bat
+wakes, and both together through a tall fountain court, a tempting
+centre lamp, and Moonset itself.
 
 ![Menu over the live night garden](docs/screenshots/menu-1280x720.png)
 ![Active play — lamps lit, moths drifting](docs/screenshots/gameplay-1280x720.png)
@@ -36,16 +37,22 @@ court, a tempting centre lamp, and Moonset itself.
 - Settle every moth within the turn budget. Match par for rank **S**,
   par+2 for **A**. Score, best and rank per garden are saved.
 - **R** restage · **P** pause · **M** mute.
+- From Garden 7 the garden stirs: **breeze rows** (aqua, marked in
+  the world) push every moth standing in them one cell sideways on
+  named turns, after its Flutter step; a **bat** patrols lilac-marked
+  cells from Garden 8 and startles any moth that lands on it back to
+  where it began the turn — it sits where it will be on your next
+  Flutter, so timing is a decision, not a surprise. Spare turns on a
+  win bank **pollen**; spend 2 to hush the bat for one Flutter
+  (**H**) or 3 to borrow a turn before moonset (**T**). No garden
+  needs a rescue — pars are certified without them — but a breeze
+  can carry a moth clear of the bat, or straight into it.
 
 There is no oracle: the game shows which lamps are lit and every moth
 and flower colour — never which toggles to make. Two lit lamps can
 shepherd two moths at once, and darkening a lamp sets a moth free;
 that interplay is the puzzle.
 
-Sealed for now (the “?” chips): **breeze rows** that
-push moths sideways, a **bat patrol** in the conservatory eaves, and
-**pollen & nectar** rescues bought with spare turns. Their rules are
-already defined and unit-tested in the sim; later gardens wake them.
 
 ## Tech
 
@@ -71,7 +78,10 @@ already defined and unit-tested in the sim; later gardens wake them.
 - Bot gates prove the gardens can't be blundered through: random
   toggle+Flutter (0/500 seeded per garden), all-lamps-on spam,
   same-toggle-repeat, single-lamp spam and no-input all fail every
-  garden; the solver line wins each at par.
+  garden; the solver line wins each at par. Ablation gates prove the
+  depth systems bind: removing the breeze or the bat moves the
+  solver's par in Gardens 7–12 (Garden 10 is pure interaction —
+  either system alone is easier than both together).
 
 ## Develop
 

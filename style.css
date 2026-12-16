@@ -1,4 +1,4 @@
-/* Moth & Moonflower v0.3.0 — moonlit conservatory glasshouse UI.
+/* Moth & Moonflower v0.4.0 — moonlit conservatory glasshouse UI.
    Deep indigo glass panes, silver filigree rules, amber lamplight
    accents, elegant serif small-caps. Custom-authored for this
    garden; nothing here belongs in another game. */
@@ -190,7 +190,8 @@ h2 { font-size: 32px; font-weight: 600; color: #f4ecd4; margin-bottom: 12px; }
 .card-row.settled { color: #ffd68c; }
 .chip-row { display: flex; gap: 7px; margin-top: 11px; }
 .chip {
-  font-family: inherit; cursor: pointer; flex: 1; padding: 6px 2px; font-size: 12.5px;
+  font-family: inherit; cursor: pointer; flex: 1; padding: 6px 1px; font-size: 11.5px;
+  line-height: 1.3;
   background: rgba(52, 64, 120, 0.4); color: #9aa5c8;
   border: 1px dashed rgba(190, 200, 225, 0.45); border-radius: 999px;
 }
@@ -376,3 +377,27 @@ body.denial-flash .vignette {
 @media (prefers-reduced-motion: reduce) {
   #hud-moon.moon-near, #btn-flutter.ready { animation: none; }
 }
+
+/* ---------- M4 depth systems: live chips + nectar rescues ---------- */
+.chip.live { border-style: solid; color: #e9e4d2; }
+.chip.live-breeze { border-color: rgba(127, 209, 200, 0.85); background: rgba(28, 72, 72, 0.55); }
+.chip.live-bat { border-color: rgba(183, 156, 224, 0.85); background: rgba(58, 44, 96, 0.55); }
+.chip.live-pollen { border-color: rgba(255, 214, 140, 0.9); background: rgba(96, 68, 24, 0.55); }
+.chip.blowing { animation: chip-blow 1s ease-in-out infinite; }
+@keyframes chip-blow {
+  0%, 100% { box-shadow: 0 0 0 rgba(127, 209, 200, 0); }
+  50% { box-shadow: 0 0 14px rgba(127, 209, 200, 0.75); }
+}
+.rescue-row { display: flex; gap: 7px; margin-top: 9px; }
+.rescue-btn {
+  font-family: inherit; cursor: pointer; flex: 1; padding: 7px 4px 6px; font-size: 13px;
+  color: #ffe9bb; background: linear-gradient(180deg, rgba(96, 68, 24, 0.75), rgba(58, 40, 16, 0.8));
+  border: 1px solid rgba(255, 214, 140, 0.7);
+  border-radius: 12px 12px 12px 12px / 18px 18px 12px 12px;
+  transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.15s ease;
+}
+.rescue-btn span { display: block; font-size: 11px; color: #d8c491; font-style: italic; margin-top: 1px; }
+.rescue-btn:hover, .rescue-btn:focus-visible { transform: translateY(-2px); border-color: #ffd68c; outline: none; }
+.rescue-btn.cant-afford { opacity: 0.45; }
+.rescue-btn.armed { border-color: #9fe8c4; color: #d9ffe9; box-shadow: 0 0 14px rgba(159, 232, 196, 0.45); }
+@media (prefers-reduced-motion: reduce) { .chip.blowing { animation: none; } }

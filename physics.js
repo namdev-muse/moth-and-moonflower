@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.3.0 — pure simulation. No DOM, no canvas,
+// Moth & Moonflower v0.4.0 — pure simulation. No DOM, no canvas,
 // no Math.random: the same lamps always draw the same moths.
 //
 // One readable verb: toggle a garden lamp. Toggling a lamp lit or
@@ -26,8 +26,8 @@
 // No oracle: the UI shows which lamps are lit and every moth and
 // flower colour — never which toggles to make.
 //
-// Depth systems bind at M4 (seeded + unit-tested at M1, locked in
-// the UI as "?" glasshouse chips until then):
+// Depth systems (seeded at M1, bound at M4 from Garden 7 — one at
+// a time, then combined; Gardens 1-6 keep the sealed "?" chips):
 //   (a) Breeze rows — on named turns, moths standing in a marked
 //       row are pushed one cell sideways after their Flutter step.
 //   (b) Bat patrol — a bat sits on a patrol cell that moves each
@@ -40,7 +40,7 @@
 // bat or straight into it, waiting out the bat costs the turns
 // pollen prices, and rescues are bought with earlier speed.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const COLOURS = {
   cream: { name: 'cream', hex: '#f3e5c3' },
@@ -63,8 +63,11 @@ const key = (x, y) => x + ',' + y;
 // Levels. Grid cells: x east, y south. Pars are TURNS (Flutter
 // presses), certified in tests by the exact solver below searching
 // through applyToggle/applyFlutter themselves. Budget = par + 3.
-// systems: null at M1 (breeze/bat/pollen seeded in the sim, bound
-// at M4). Lamp order is the key number (1-based in the UI).
+// systems: null in Gardens 1-6 (sealed); from Garden 7 the breeze,
+// bat and pollen purse stir awake one at a time, then combined.
+// Pars are certified WITHOUT pollen rescues — nectar is a rescue
+// bought with earlier speed, never a requirement. Lamp order is
+// the key number (1-based in the UI).
 export const LEVELS = [
   {
     id: 1, name: 'First Bloom', act: 'The Moonlit Garden', par: 9,
@@ -203,11 +206,11 @@ export const LEVELS = [
     ],
     systems: null,
   },
-  // ---- Act III: The Hedge Maze (crossings, the wall, pairs) ----
+  // ---- Act III: The Stirring Rows (breeze, then bat, then both) ----
   {
-    id: 7, name: 'The Crossing Bells', act: 'The Hedge Maze', par: 8,
+    id: 7, name: 'The Crossing Bells', act: 'The Stirring Rows', par: 7,
     w: 9, h: 6,
-    hint: 'Moths cross freely; only flowers care about colour. Ring the east bell, then the west.',
+    hint: 'The breeze wakes: on turns 2, 5 and 8 it pushes every moth in the marked row one cell east, after its Flutter step. Ride it, or be clear of the row. Spare turns now bank pollen.',
     lamps: [
       { id: 'west', name: 'West Gate lamp', x: 0, y: 2 },
       { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
@@ -224,12 +227,12 @@ export const LEVELS = [
       { colour: 'cream', x: 4, y: 2 },
       { colour: 'rose', x: 6, y: 1 },
     ],
-    systems: null,
+    systems: { breeze: { rows: [{ y: 4, dx: 1, turns: [2, 5, 8] }] }, pollen: true },
   },
   {
-    id: 8, name: 'The Hedge Wall', act: 'The Hedge Maze', par: 10,
+    id: 8, name: 'The Hedge Wall', act: 'The Stirring Rows', par: 11,
     w: 10, h: 6,
-    hint: 'A hedge wall bars the garden. Slide a moth up the wall, through the gap at the top, and down the other side.',
+    hint: 'Something roosts in the eaves: a bat patrols the marked cells, one step each turn, and startles any moth that lands on it back to where it began. Time your crossing — or hush it with pollen (H).',
     lamps: [
       { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
       { id: 'east', name: 'East Arch lamp', x: 9, y: 3 },
@@ -247,12 +250,12 @@ export const LEVELS = [
       { colour: 'rose', x: 7, y: 1 },
       { colour: 'aqua', x: 6, y: 3 },
     ],
-    systems: null,
+    systems: { bat: { patrol: [[6, 3], [7, 3], [8, 3], [7, 3]] }, pollen: true },
   },
   {
-    id: 9, name: 'Two Lamps Burning', act: 'The Hedge Maze', par: 9,
+    id: 9, name: 'Two Lamps Burning', act: 'The Stirring Rows', par: 8,
     w: 9, h: 6,
-    hint: 'Light two lamps at once and each moth answers its nearest. Shepherd in pairs.',
+    hint: 'Breeze and bat together: the marked row blows west on turns 3, 6 and 9, straight through the bat\'s patrol. The breeze can carry a moth clear of the bat — or into it.',
     lamps: [
       { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
       { id: 'orangery', name: 'Orangery lamp', x: 0, y: 0 },
@@ -272,13 +275,16 @@ export const LEVELS = [
       { colour: 'rose', x: 2, y: 3 },
       { colour: 'aqua', x: 3, y: 4 },
     ],
-    systems: null,
+    systems: {
+      breeze: { rows: [{ y: 3, dx: -1, turns: [3, 6, 9] }] },
+      bat: { patrol: [[2, 3], [3, 3], [4, 3], [3, 3]] }, pollen: true,
+    },
   },
   // ---- Act IV: The Last Moon (court, temptation, moonset) ----
   {
-    id: 10, name: 'The Fountain Court', act: 'The Last Moon', par: 7,
+    id: 10, name: 'The Fountain Court', act: 'The Last Moon', par: 9,
     w: 6, h: 9,
-    hint: 'The fountain court is tall and kind. Breathe — the last moon is coming.',
+    hint: 'The fountain court is tall: the breeze runs east across it on turns 3, 6 and 9 while the bat works the east steps. Either alone is kind — together they conspire.',
     lamps: [
       { id: 'north', name: 'Fountain lamp', x: 1, y: 0 },
       { id: 'south', name: 'South Pond lamp', x: 3, y: 8 },
@@ -296,12 +302,15 @@ export const LEVELS = [
       { colour: 'cream', x: 3, y: 3 },
       { colour: 'rose', x: 4, y: 2 },
     ],
-    systems: null,
+    systems: {
+      breeze: { rows: [{ y: 3, dx: 1, turns: [3, 6, 9] }] },
+      bat: { patrol: [[4, 3], [4, 4], [4, 5], [4, 4]] }, pollen: true,
+    },
   },
   {
-    id: 11, name: 'The Tempting Lamp', act: 'The Last Moon', par: 10,
+    id: 11, name: 'The Tempting Lamp', act: 'The Last Moon', par: 9,
     w: 10, h: 6,
-    hint: 'The fountain lamp is nearest to everyone — and right for no one. Keep temptation dark.',
+    hint: 'The fountain lamp is nearest to everyone — and right for no one. Keep temptation dark, and let the westward breeze on turns 3, 6 and 9 do the carrying instead.',
     lamps: [
       { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
       { id: 'east', name: 'East Arch lamp', x: 9, y: 3 },
@@ -321,12 +330,15 @@ export const LEVELS = [
       { colour: 'lilac', x: 5, y: 2 },
       { colour: 'rose', x: 3, y: 3 },
     ],
-    systems: null,
+    systems: {
+      breeze: { rows: [{ y: 3, dx: -1, turns: [3, 6, 9] }] },
+      bat: { patrol: [[4, 3], [5, 3], [6, 3], [5, 3]] }, pollen: true,
+    },
   },
   {
-    id: 12, name: 'Moonset', act: 'The Last Moon', par: 13,
+    id: 12, name: 'Moonset', act: 'The Last Moon', par: 11,
     w: 11, h: 6,
-    hint: 'Four moths, every trick you know, one moon. Settle the whole round before moonset.',
+    hint: 'Four moths, every trick you know — lamps, hedges, breeze, bat and a purse of pollen — one moon. Settle the whole round before moonset.',
     lamps: [
       { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
       { id: 'east', name: 'East Arch lamp', x: 10, y: 3 },
@@ -345,7 +357,10 @@ export const LEVELS = [
       { colour: 'lilac', x: 6, y: 2 },
       { colour: 'rose', x: 3, y: 3 },
     ],
-    systems: null,
+    systems: {
+      breeze: { rows: [{ y: 3, dx: -1, turns: [3, 6, 9, 12] }] },
+      bat: { patrol: [[4, 3], [5, 3], [6, 3], [5, 3]] }, pollen: true,
+    },
   },
 ];
 for (const l of LEVELS) l.budget = l.par + 3;
@@ -503,7 +518,7 @@ export function applyFlutter(level, st) {
   for (const moth of st.moths) {
     if (!moth.delivered) stepMoth(level, st, moth, events);
   }
-  // Breeze (M4): push moths standing in a marked row sideways.
+  // Breeze: push moths standing in a marked row sideways.
   const hedges = hedgeSet(level);
   for (const row of breezeOn(level, st.turns)) {
     st.moths.forEach((moth) => {
@@ -535,7 +550,7 @@ export function applyFlutter(level, st) {
       }
     });
   }
-  // Bat (M4): entering the bat's cell scares a moth back to where
+  // Bat: entering the bat's cell scares a moth back to where
   // it began the turn, unless the bat is hushed this Flutter.
   const bat = batAt(level, st.turns);
   if (bat && st.hushed) {
@@ -555,15 +570,20 @@ export function applyFlutter(level, st) {
   st.hushed = false;
   if (st.moths.every((m) => m.delivered)) {
     st.status = 'won';
-    const spare = budgetOf(level, st) - st.turns;
+    // Spare is measured against the garden's own budget, never the
+    // nectar-extended one: a borrowed turn rescues the round, it
+    // does not inflate the score or re-bank itself as pollen.
+    const spare = level.budget - st.turns;
     if (level.systems && level.systems.pollen) {
-      st.pollenBanked = spare;
-      st.pollen += spare;
+      st.pollenBanked = Math.max(0, spare);
+      st.pollen += st.pollenBanked;
     }
     events.push({ type: 'won', spare,
       message: spare > 0
         ? `Every moth settled, ${spare} turn${spare === 1 ? '' : 's'} before moonset.`
-        : 'Every moth settled as the moon set.' });
+        : spare === 0
+          ? 'Every moth settled as the moon set.'
+          : 'Every moth settled on nectar\'s borrowed turn.' });
   } else if (st.turns >= budgetOf(level, st)) {
     st.status = 'lost';
     events.push({ type: 'lost',
@@ -572,7 +592,7 @@ export function applyFlutter(level, st) {
   return { ok: true, events };
 }
 
-// Pollen & nectar (M4): spend banked pollen on a rescue.
+// Pollen & nectar: spend banked pollen on a rescue.
 export const POLLEN_COSTS = { hush: 2, turn: 3 };
 
 export function spendPollen(level, st, kind) {
@@ -584,6 +604,12 @@ export function spendPollen(level, st, kind) {
   }
   if (!level.systems || !level.systems.pollen) {
     return denial('pollen-sealed', 'The pollen purse is sealed in this garden — for now.');
+  }
+  if (kind === 'hush' && !(level.systems && level.systems.bat)) {
+    return denial('no-bat', 'No bat patrols this garden — there is nothing to hush.');
+  }
+  if (kind === 'hush' && st.hushed) {
+    return denial('already-hushed', 'The bat is already hushed for the next Flutter.');
   }
   const cost = POLLEN_COSTS[kind];
   if (st.pollen < cost) {
@@ -603,7 +629,7 @@ export function spendPollen(level, st, kind) {
 
 export function scoreFor(level, st) {
   if (st.status !== 'won') return 0;
-  const spare = budgetOf(level, st) - st.turns;
+  const spare = level.budget - st.turns;
   return Math.max(100, 1000 + spare * 150 - st.toggles * 5);
 }
 

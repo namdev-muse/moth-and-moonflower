@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.3.0 — Three.js view over the pure sim in
+// Moth & Moonflower v0.4.0 — Three.js view over the pure sim in
 // physics.js. A moonlit conservatory garden: deep indigo night,
 // silver-green hedges, cream moonflowers, amber lamps, patterned
 // moths. Toggle lamps for free, Flutter to drift every moth one
@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import {
   VERSION, COLOURS, LEVELS, levelById, createState, applyToggle,
-  applyFlutter, budgetOf, scoreFor, rankFor,
+  applyFlutter, spendPollen, POLLEN_COSTS, batAt, breezeOn,
+  budgetOf, scoreFor, rankFor,
 } from './physics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -146,6 +147,14 @@ const sfx = {
   },
   won() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.55, { gain: 0.11, delay: i * 0.12 })); },
   lost() { [392, 330, 262].forEach((f, i) => tone(f, 0.5, { type: 'triangle', gain: 0.1, delay: i * 0.18 })); },
+  breeze() { noiseBurst(0.5, 0.07, 1500); tone(659, 0.4, { gain: 0.03, slide: 988 }); },
+  batScare() {
+    tone(1568, 0.16, { type: 'triangle', gain: 0.09, slide: 784 });
+    tone(2093, 0.12, { type: 'triangle', gain: 0.06, slide: 1047, delay: 0.07 });
+    noiseBurst(0.16, 0.06, 2400);
+  },
+  pollen() { [988, 1319, 1568].forEach((f, i) => tone(f, 0.3, { gain: 0.07, delay: i * 0.06 })); },
+  hush() { tone(523, 0.45, { gain: 0.06, slide: 392 }); noiseBurst(0.3, 0.03, 700); },
   hover() { tone(1175, 0.06, { gain: 0.025 }); },
   click() { tone(784, 0.09, { gain: 0.06 }); },
 };
@@ -375,6 +384,8 @@ let board = null;
 let lampViews = [];
 let mothViews = [];
 let flowerViews = [];
+let batView = null;
+let breezeViews = [];
 let selectedLamp = 0;
 let screen = 'menu';
 let animating = false;
@@ -582,6 +593,105 @@ function cellOffsets(moths) {
   return offsets;
 }
 
+// The bat: a plum-dark roosting shape with scalloped wings, tall
+// ears and amber eyes — nothing like a moth at a glance. It hovers
+// over the cell it will occupy on the NEXT Flutter, so its patrol
+// is state the player can plan around, never a surprise.
+function buildBat() {
+  const g = new THREE.Group();
+  const furMat = new THREE.MeshStandardMaterial({
+    color: 0x4d4172, roughness: 0.9,
+    emissive: 0x332a58, emissiveIntensity: 0.55 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), furMat);
+  body.scale.set(0.9, 1.05, 1.15);
+  body.castShadow = true;
+  g.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x6b5b96, roughness: 0.95 }));
+  belly.scale.set(0.85, 1, 0.7);
+  belly.position.set(0, -0.05, -0.1);
+  g.add(belly);
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color: 0xffc46e, emissive: 0xffa63e, emissiveIntensity: 1.6, roughness: 0.3 });
+  const eyes = [];
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+    eye.position.set(side * 0.085, 0.1, -0.19);
+    g.add(eye);
+    eyes.push(eye);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.3, 7), furMat);
+    ear.position.set(side * 0.13, 0.34, 0.02);
+    ear.rotation.z = side * -0.28;
+    ear.castShadow = true;
+    g.add(ear);
+    const earIn = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 7),
+      new THREE.MeshStandardMaterial({ color: 0xb79ce0, roughness: 0.8 }));
+    earIn.position.set(side * 0.125, 0.33, -0.03);
+    earIn.rotation.z = side * -0.28;
+    g.add(earIn);
+  });
+  // scalloped membrane wings, authored outline
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.quadraticCurveTo(0.42, 0.3, 0.78, 0.24);
+  wingShape.quadraticCurveTo(0.62, 0.02, 0.66, -0.16);
+  wingShape.quadraticCurveTo(0.46, -0.02, 0.4, -0.24);
+  wingShape.quadraticCurveTo(0.24, -0.06, 0.12, -0.22);
+  wingShape.quadraticCurveTo(0.04, -0.1, 0, 0);
+  const wingGeo = new THREE.ShapeGeometry(wingShape);
+  const wingMat = new THREE.MeshStandardMaterial({
+    color: 0x4a3d73, roughness: 0.85, side: THREE.DoubleSide,
+    emissive: 0x241c44, emissiveIntensity: 0.4 });
+  const wings = [];
+  [-1, 1].forEach((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.14, 0.14, 0.02);
+    const wing = new THREE.Mesh(wingGeo, wingMat);
+    wing.rotation.x = -Math.PI / 2;
+    wing.scale.x = side;
+    wing.castShadow = true;
+    pivot.add(wing);
+    g.add(pivot);
+    wings.push({ pivot, side });
+  });
+  // lilac patrol ring on the soil beneath it
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 6, 28),
+    new THREE.MeshStandardMaterial({ color: 0xb79ce0,
+      emissive: 0x8a6fd0, emissiveIntensity: 0.8, roughness: 0.5 }));
+  ring.rotation.x = Math.PI / 2;
+  return { group: g, wings, eyes, eyeMat, ring,
+    pos: new THREE.Vector3(), flapPhase: Math.random() * 6, swoop: 0 };
+}
+
+// A breeze row: an aqua ribbon laid across the marked row with
+// chevrons drifting the way it blows. It brightens when the next
+// Flutter is a named breeze turn, so timing reads in the world.
+function buildBreezeRow(lv, row) {
+  const g = new THREE.Group();
+  const p = cellPos(lv, 0, row.y);
+  const ribbon = new THREE.Mesh(
+    new THREE.PlaneGeometry(lv.w * CELL, CELL * 0.92),
+    new THREE.MeshBasicMaterial({ color: 0x7fd1c8, transparent: true,
+      opacity: 0.16, depthWrite: false }));
+  ribbon.rotation.x = -Math.PI / 2;
+  ribbon.position.set(0, 0.085, p.z);
+  g.add(ribbon);
+  const chevMat = new THREE.MeshBasicMaterial({ color: 0xa8e6de,
+    transparent: true, opacity: 0.7, depthWrite: false });
+  const chevrons = [];
+  for (let x = 0; x < lv.w; x++) {
+    const cp = cellPos(lv, x, row.y);
+    const chev = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.56, 4), chevMat);
+    chev.rotation.x = Math.PI / 2;
+    chev.rotation.y = row.dx > 0 ? -Math.PI / 2 : Math.PI / 2;
+    chev.scale.set(1, 1, 0.32);
+    chev.position.set(cp.x, 0.12, cp.z);
+    g.add(chev);
+    chevrons.push(chev);
+  }
+  return { group: g, ribbon, chevrons, chevMat, row };
+}
+
 function buildBoard(lv) {
   if (board) {
     scene.remove(board);
@@ -654,6 +764,39 @@ function buildBoard(lv) {
     board.add(view.ring);
     return view;
   });
+  // Depth systems in the world: breeze ribbons, the bat and its
+  // patrol dots (every cell it will visit, faint; the bat itself
+  // sits on next turn's cell).
+  breezeViews = (lv.systems && lv.systems.breeze ? lv.systems.breeze.rows : [])
+    .map((row) => {
+      const view = buildBreezeRow(lv, row);
+      board.add(view.group);
+      return view;
+    });
+  batView = null;
+  if (lv.systems && lv.systems.bat) {
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xb79ce0,
+      transparent: true, opacity: 0.4, depthWrite: false });
+    const seen = new Set();
+    for (const [px, py] of lv.systems.bat.patrol) {
+      const k = px + ',' + py;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), dotMat);
+      const dp = cellPos(lv, px, py);
+      dot.rotation.x = -Math.PI / 2;
+      dot.position.set(dp.x, 0.09, dp.z);
+      board.add(dot);
+    }
+    batView = buildBat();
+    const start = batAt(lv, 1);
+    const bp = cellPos(lv, start.x, start.y);
+    batView.pos.set(bp.x, 1.5, bp.z);
+    batView.group.position.copy(batView.pos);
+    board.add(batView.group);
+    batView.ring.position.set(bp.x, 0.07, bp.z);
+    board.add(batView.ring);
+  }
   frameCamera(lv);
 }
 
@@ -821,9 +964,10 @@ function refreshMenu() {
     ? `Garden book — ${settled} of ${LEVELS.length} gardens settled under this moon.`
     : 'Garden book — no moths settled yet. The night is yours.';
   const total = Object.values(save.best).reduce((sum, b) => sum + b.score, 0);
-  $('menu-stats').textContent = total
+  $('menu-stats').textContent = (total
     ? `Tonight's settling — ${total} pts gathered in the garden book.`
-    : "Tonight's settling — the garden waits on your first bloom.";
+    : "Tonight's settling — the garden waits on your first bloom.")
+    + (save.pollen ? ` Pollen purse — ${save.pollen} grains for nectar rescues.` : '');
   const cards = $('level-cards');
   cards.innerHTML = '';
   let lastAct = null;
@@ -863,6 +1007,8 @@ function startLevel(id) {
   animating = false;
   pendingAction = null;
   toastQueue.length = 0;
+  clearTimeout(toastTimer); // no stale toast from the last garden
+  $('toast').classList.remove('show');
   buildBoard(level);
   buildLampButtons();
   buildCardRows();
@@ -917,7 +1063,7 @@ function syncHud() {
   // every toggle and turn instead of sitting at 0 until the win.
   const projected = state.status === 'won' ? scoreFor(level, state)
     : state.status === 'lost' ? 0
-      : Math.max(100, 1000 + left * 150 - state.toggles * 5);
+      : Math.max(100, 1000 + (level.budget - state.turns) * 150 - state.toggles * 5);
   $('hud-score').textContent = (state.status === 'playing' ? '~' : '') + projected + ' pts';
   $('hud-score').title = state.status === 'playing'
     ? 'Projected score if every moth settled this turn' : 'Score';
@@ -944,9 +1090,88 @@ function syncHud() {
     row.classList.toggle('settled', moth.delivered);
     row.querySelector('.card-state').textContent = moth.delivered ? 'settled ✦' : 'seeking';
   });
+  syncSystemChips();
   const anyLit = state.lamps.some(Boolean);
   $('btn-flutter').classList.toggle('ready', anyLit && state.status === 'playing');
   $('btn-flutter').classList.toggle('dark', !anyLit);
+}
+// The glasshouse chips tell the truth per garden: sealed "?" in
+// Gardens 1-6, live state from Garden 7 (which row blows on which
+// turns, where the bat patrols, what the purse holds). State only —
+// never a suggested move.
+function syncSystemChips() {
+  const sys = level.systems || {};
+  const breezeChip = $('chip-breeze');
+  const batChip = $('chip-bat');
+  const pollenChip = $('chip-pollen');
+  if (sys.breeze) {
+    const row = sys.breeze.rows[0];
+    const blowsNext = breezeOn(level, state.turns + 1).length > 0;
+    breezeChip.textContent = `≋ Breeze ${row.dx > 0 ? '→' : '←'} ${row.turns.join('·')}`;
+    breezeChip.className = 'chip live live-breeze' + (blowsNext ? ' blowing' : '');
+    breezeChip.title = `Row ${row.y + 1} from the north blows ${row.dx > 0 ? 'east' : 'west'}`
+      + ` on turns ${row.turns.join(', ')}${blowsNext ? ' — it blows on your next Flutter' : ''}`;
+  } else {
+    breezeChip.textContent = '? Breeze';
+    breezeChip.className = 'chip';
+    breezeChip.title = 'Sealed — a later garden stirs';
+  }
+  if (sys.bat) {
+    const next = batAt(level, state.turns + 1);
+    batChip.textContent = state.hushed ? 'Bat hushed' : `Bat · ${next.x + 1},${next.y + 1}`;
+    batChip.className = 'chip live live-bat';
+    batChip.title = state.hushed
+      ? 'Nectar hushes the bat for your next Flutter'
+      : 'The bat patrols the lilac dots; it sits where it will be on your next Flutter';
+  } else {
+    batChip.textContent = '? Bat';
+    batChip.className = 'chip';
+    batChip.title = 'Sealed — something roosts in the eaves';
+  }
+  if (sys.pollen) {
+    pollenChip.textContent = `✦ Pollen ${state.pollen}`;
+    pollenChip.className = 'chip live live-pollen';
+    pollenChip.title = 'Spare turns bank pollen; hush the bat for 2, borrow a turn for 3';
+  } else {
+    pollenChip.textContent = '? Pollen';
+    pollenChip.className = 'chip';
+    pollenChip.title = 'Sealed — the pollen purse';
+  }
+  $('rescue-row').classList.toggle('hidden', !sys.pollen);
+  const hushBtn = $('btn-hush');
+  hushBtn.classList.toggle('cant-afford',
+    !sys.bat || state.pollen < POLLEN_COSTS.hush);
+  hushBtn.classList.toggle('armed', !!state.hushed);
+  hushBtn.innerHTML = state.hushed
+    ? 'Bat hushed ✦<span>for the next Flutter</span>'
+    : `Hush the bat<span>${POLLEN_COSTS.hush} pollen · key H</span>`;
+  $('btn-borrow').classList.toggle('cant-afford',
+    state.pollen < POLLEN_COSTS.turn);
+  $('controls-line').textContent = sys.pollen
+    ? 'Tap a lamp or keys 1–4 · Space flutters · H hush bat · T borrow turn · R restage · P pause · M mute'
+    : 'Tap a lamp or keys 1–4 · arrows choose · Enter toggles · Space flutters · R restage · P pause · M mute';
+}
+
+// Spend pollen on a nectar rescue. Denials name themselves and cost
+// nothing, like every other refusal in the garden.
+function spendRescue(kind) {
+  if (screen !== 'play') return { ok: false };
+  if (animating) { pendingAction = { type: 'spend', kind }; return { ok: false, buffered: true }; }
+  const r = spendPollen(level, state, kind);
+  if (!r.ok) { denialFeedback(r.message); return r; }
+  if (kind === 'hush') {
+    sfx.hush();
+    if (batView) {
+      pop('the bat hushes…', batView.pos.clone().setY(2.1), 17);
+      burst(batView.pos.clone().setY(1.6), '#ffd68c', 16, 0.7);
+    }
+  } else {
+    sfx.pollen();
+    pop('+1 turn before moonset', new THREE.Vector3(0, 2.2, 0), 18);
+  }
+  toast(r.events[0].message, 'good');
+  syncHud();
+  return r;
 }
 function toggleLamp(lampId) {
   if (screen !== 'play') return { ok: false };
@@ -989,56 +1214,55 @@ function flutter() {
   animating = true;
   syncHud();
   liftAmbience();
-  // Animate each moth along its event path. Every event kind gets
-  // its own pose so the outcome reads in the world, not only in
-  // the toast: step/delivered arc, wrong-flower darts and recoils,
-  // bask hops in lamplight, hedge-shadow sinks and folds.
-  const moves = new Map();
-  for (const ev of r.events) {
-    if (['step', 'delivered', 'breeze', 'bat-scare', 'wrong-flower',
-      'bask', 'shadow'].includes(ev.type) && ev.from) {
-      const idx = state.moths.findIndex((m) => m.name === ev.moth);
-      if (idx >= 0 && (!moves.has(idx) || ev.type === 'bat-scare')) moves.set(idx, ev);
-    }
-  }
+  // Animate each moth along its event path, segment by segment:
+  // Flutter step, then a breeze push, then a bat scare back — the
+  // whole causal chain reads in the world, in order. Poses (shy
+  // dart, bask hop, hedge-shadow sink, breeze press) are segments
+  // too, so a moth that steps AND shies shows both beats.
   const offsets = cellOffsets(state.moths);
   const startedAt = performance.now();
-  const DURATION = 560;
+  let maxDuration = 560;
   state.moths.forEach((moth, i) => {
     const view = mothViews[i];
-    const ev = moves.get(i);
     const cell = cellPos(level, moth.x, moth.y);
     const rest = new THREE.Vector3(cell.x + offsets[i].x,
       moth.delivered ? 1.12 : 1.05, cell.z + offsets[i].z);
-    if (ev && ev.to) {
-      view.anim = {
-        kind: ev.type, from: view.pos.clone(), to: rest,
-        start: startedAt + i * 70, duration: DURATION, ev,
-      };
-    } else if (ev && ev.type === 'wrong-flower' && ev.at) {
-      const at = cellPos(level, ev.at.x, ev.at.y);
-      view.anim = {
-        kind: 'shy', from: view.pos.clone(), to: rest,
-        toward: new THREE.Vector3(at.x, 1.05, at.z),
-        start: startedAt + i * 70, duration: DURATION, ev,
-      };
-    } else if (ev) {
-      view.anim = {
-        kind: ev.type, from: view.pos.clone(), to: rest,
-        start: startedAt + i * 70, duration: DURATION, ev,
-      };
-    } else {
-      // Settled or untouched moth: a small hop to its (possibly
-      // re-fanned) resting spot.
-      view.anim = { kind: 'hop', from: view.pos.clone(), to: rest,
-        start: startedAt + i * 70, duration: DURATION, ev: null };
+    const segments = [];
+    let cursor = view.pos.clone();
+    for (const ev of r.events) {
+      if (ev.moth !== moth.name || !ev.from) continue;
+      if (['step', 'delivered', 'breeze', 'bat-scare'].includes(ev.type) && ev.to) {
+        const toCell = cellPos(level, ev.to.x, ev.to.y);
+        const isFinal = ev.to.x === moth.x && ev.to.y === moth.y;
+        const to = isFinal ? rest.clone()
+          : new THREE.Vector3(toCell.x, 1.05, toCell.z);
+        segments.push({ kind: ev.type, from: cursor.clone(), to });
+        cursor = to.clone();
+      } else if (ev.type === 'wrong-flower' && ev.at) {
+        const at = cellPos(level, ev.at.x, ev.at.y);
+        segments.push({ kind: 'shy', from: cursor.clone(), to: cursor.clone(),
+          toward: new THREE.Vector3(at.x, 1.05, at.z) });
+      } else if (['bask', 'shadow', 'breeze-blocked'].includes(ev.type)) {
+        segments.push({ kind: ev.type, from: cursor.clone(), to: cursor.clone() });
+      }
     }
+    if (!segments.length) {
+      segments.push({ kind: 'hop', from: view.pos.clone(), to: rest });
+    } else if (cursor.distanceTo(rest) > 0.001) {
+      segments.push({ kind: 'hop', from: cursor.clone(), to: rest });
+    }
+    const duration = Math.min(1180, 560 + (segments.length - 1) * 300);
+    maxDuration = Math.max(maxDuration, duration);
+    view.anim = { segments, start: startedAt + i * 70, duration };
   });
   const kindOf = { delivered: 'good', 'wrong-flower': 'denial',
-    'bat-scare': 'denial', bask: 'good', shadow: null, breeze: null };
+    'bat-scare': 'denial', 'bat-hushed': 'good', bask: 'good',
+    shadow: null, breeze: null, 'breeze-blocked': null };
+  const priority = { delivered: 0, 'bat-scare': 1, 'wrong-flower': 2,
+    breeze: 3, 'breeze-blocked': 4, 'bat-hushed': 5, bask: 6, shadow: 7 };
   const notable = r.events
     .filter((e) => e.type in kindOf)
-    .sort((a, b) => (a.type === 'delivered' ? 0 : 1) - (b.type === 'delivered' ? 0 : 1));
+    .sort((a, b) => priority[a.type] - priority[b.type]);
   setTimeout(() => {
     animating = false;
     let settledNow = state.moths.filter((m) => m.delivered).length;
@@ -1071,6 +1295,25 @@ function flutter() {
         pop(`${ev.moth} basks`, view.pos.clone().setY(1.7), 15);
         burst(view.pos.clone().setY(1.5), '#ffbe6e', 14, 0.7);
       }
+      if (ev.type === 'breeze' && view) {
+        sfx.breeze();
+        pop(`${ev.moth} rides the breeze`, view.pos.clone().setY(1.7), 15);
+        burst(view.pos.clone().setY(1.1), '#7fd1c8', 14, 0.9);
+      }
+      if (ev.type === 'breeze-blocked' && view) {
+        pop(`${ev.moth} pressed to the hedge`, view.pos.clone().setY(1.6), 14);
+      }
+      if (ev.type === 'bat-scare' && view) {
+        sfx.batScare();
+        if (batView) batView.swoop = 1;
+        pop(`the bat startles ${ev.moth}!`, view.pos.clone().setY(1.85), 17);
+        burst(view.pos.clone().setY(1.3), '#b79ce0', 18, 1.1);
+        if (save.settings.shake) shakeTrauma = Math.min(1, shakeTrauma + 0.16);
+      }
+      if (ev.type === 'bat-hushed') {
+        pop('the hushed bat only blinks', batView
+          ? batView.pos.clone().setY(2.1) : new THREE.Vector3(0, 2.1, 0), 15);
+      }
       if (ev.type === 'shadow' && view) {
         sfx.shadow();
         pop(`${ev.moth} in hedge shadow`, view.pos.clone().setY(1.55), 15);
@@ -1090,9 +1333,10 @@ function flutter() {
       const next = pendingAction;
       pendingAction = null;
       if (next.type === 'toggle') toggleLamp(next.lampId);
+      else if (next.type === 'spend') spendRescue(next.kind);
       else flutter();
     }
-  }, DURATION + state.moths.length * 70 + 60);
+  }, maxDuration + state.moths.length * 70 + 60);
   return r;
 }
 function finishWin() {
@@ -1103,6 +1347,8 @@ function finishWin() {
     save.best[level.id] = { score, rank, turns: state.turns };
   }
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, level.id + 1));
+  // Commit the purse: what was spent stays spent, what banked is kept.
+  save.pollen = state.pollen;
   persist();
   sfx.won();
   mothViews.forEach((view, i) => {
@@ -1110,9 +1356,12 @@ function finishWin() {
   });
   $('complete-title').textContent = `${level.name} in bloom`;
   $('complete-rank').textContent = rank;
-  const spare = budgetOf(level, state) - state.turns;
+  const spare = level.budget - state.turns;
   $('complete-text').textContent =
-    `Every moth settled in ${state.turns} turns (par ${level.par}, ${spare} to spare) — ${score} pts, rank ${rank}. `
+    `Every moth settled in ${state.turns} turns (par ${level.par}, ${Math.max(0, spare)} to spare) — ${score} pts, rank ${rank}. `
+    + (state.pollenBanked > 0
+      ? `Spare turns bank ${state.pollenBanked} pollen — the purse holds ${state.pollen}. `
+      : '')
     + (level.id < LEVELS.length ? 'The next garden waits beyond the hedge.' : 'The whole round is settled under this moon.');
   $('btn-next').textContent = level.id < LEVELS.length ? 'Next garden' : 'Back to the garden gate';
   // Let the bloom burst land before the panel arrives, so the
@@ -1163,14 +1412,30 @@ $('btn-menu-gameover').addEventListener('click', () => showScreen('menu'));
 ['breeze', 'bat', 'pollen'].forEach((name) => {
   $('chip-' + name).addEventListener('click', () => {
     ensureAudio();
-    const lines = {
-      breeze: 'Sealed: in later gardens, marked rows will push moths sideways on named turns.',
-      bat: 'Sealed: something roosts in the conservatory eaves. Later gardens will wake it.',
-      pollen: 'Sealed: spare turns will bank pollen for nectar rescues in later gardens.',
+    const sys = (level && level.systems) || {};
+    const sealed = {
+      breeze: 'Sealed: from Garden 7, marked rows push moths sideways on named turns.',
+      bat: 'Sealed: something roosts in the conservatory eaves. Garden 8 wakes it.',
+      pollen: 'Sealed: from Garden 7, spare turns bank pollen for nectar rescues.',
     };
-    denialFeedback(lines[name]);
+    if (!sys[name]) { denialFeedback(sealed[name]); return; }
+    sfx.click();
+    if (name === 'breeze') {
+      const row = sys.breeze.rows[0];
+      toast(`The aqua row (row ${row.y + 1} from the north) blows ${row.dx > 0 ? 'east' : 'west'}`
+        + ` on turns ${row.turns.join(', ')} — after each moth's Flutter step.`);
+    } else if (name === 'bat') {
+      toast(state.hushed
+        ? 'The bat is hushed for your next Flutter — nectar well spent.'
+        : 'The bat patrols the lilac dots, one cell each turn. It sits where it will be on your next Flutter; land on it and you are startled back.');
+    } else {
+      toast(`The purse holds ${state.pollen} pollen. Hush the bat for ${POLLEN_COSTS.hush} (H),`
+        + ` borrow a turn for ${POLLEN_COSTS.turn} (T). Spare turns on a win bank more.`);
+    }
   });
 });
+$('btn-hush').addEventListener('click', () => { ensureAudio(); spendRescue('hush'); });
+$('btn-borrow').addEventListener('click', () => { ensureAudio(); spendRescue('turn'); });
 // settings wiring
 $('set-volume').value = save.settings.volume;
 $('set-shake').checked = save.settings.shake;
@@ -1220,7 +1485,9 @@ addEventListener('keydown', (e) => {
       sfx.hover(); syncHud();
     } else if (key === 'enter') {
       e.preventDefault(); ensureAudio(); toggleLamp(level.lamps[selectedLamp].id);
-    } else if (key === 'r') startLevel(level.id);
+    } else if (key === 'h') { ensureAudio(); spendRescue('hush'); }
+    else if (key === 't') { ensureAudio(); spendRescue('turn'); }
+    else if (key === 'r') startLevel(level.id);
     else if (key === 'p' || key === 'escape') showScreen('pause');
   } else if (screen === 'pause') {
     if (key === 'p' || key === 'escape') showScreen('play');
@@ -1312,35 +1579,41 @@ function animate() {
     let targetBank = 0;
     let pitch = 0;
     if (view.anim) {
-      const t = Math.min(1, Math.max(0, (now - view.anim.start) / view.anim.duration));
-      const kind = view.anim.kind;
-      // Anticipation crouch in the first beat, then launch.
-      const crouch = t < 0.16 ? Math.sin(t / 0.16 * Math.PI) * 0.09 : 0;
+      const tAll = Math.min(1, Math.max(0, (now - view.anim.start) / view.anim.duration));
+      const segs = view.anim.segments;
+      const segFloat = Math.min(segs.length - 1e-6, tAll * segs.length);
+      const seg = segs[Math.floor(segFloat)];
+      const t = segFloat - Math.floor(segFloat);
+      const kind = seg.kind;
+      // Anticipation crouch in the first beat of the first segment.
+      const crouch = (Math.floor(segFloat) === 0 && t < 0.16)
+        ? Math.sin(t / 0.16 * Math.PI) * 0.09 : 0;
       if (kind === 'shy') {
         // Dart 40% toward the wrong flower, recoil home.
         const out = Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.42;
-        view.pos.lerpVectors(view.anim.from, view.anim.toward, out);
-        view.pos.y = view.anim.from.y + Math.sin(t * Math.PI) * 0.3 - crouch;
-        const dir = view.anim.toward.clone().sub(view.anim.from);
+        view.pos.lerpVectors(seg.from, seg.toward, out);
+        view.pos.y = seg.from.y + Math.sin(t * Math.PI) * 0.3 - crouch;
+        const dir = seg.toward.clone().sub(seg.from);
         if (dir.lengthSq() > 0.001) view.yaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
         flapSpeed = 34; flapAmp = 0.62;
         targetBank = Math.sin(t * Math.PI) * 0.5;
-      } else if (kind === 'shadow') {
-        // Sink into hedge shadow, wings folding.
-        view.pos.lerpVectors(view.anim.from, view.anim.to, t);
-        view.pos.y = view.anim.from.y - Math.sin(t * Math.PI) * 0.34;
+      } else if (kind === 'shadow' || kind === 'breeze-blocked') {
+        // Sink into hedge shadow / press against the hedge, wings folding.
+        view.pos.lerpVectors(seg.from, seg.to, t);
+        view.pos.y = seg.from.y - Math.sin(t * Math.PI) * 0.34;
         flapSpeed = 4; flapAmp = 0.16;
         pitch = Math.sin(t * Math.PI) * 0.22;
       } else if (kind === 'bask') {
-        view.pos.lerpVectors(view.anim.from, view.anim.to, t);
-        view.pos.y = view.anim.from.y + Math.sin(t * Math.PI) * 0.34 - crouch;
+        view.pos.lerpVectors(seg.from, seg.to, t);
+        view.pos.y = seg.from.y + Math.sin(t * Math.PI) * 0.34 - crouch;
         flapSpeed = 15; flapAmp = 0.6;
         pitch = -Math.sin(t * Math.PI) * 0.18;
       } else {
         const ease = 1 - Math.pow(1 - t, 3);
-        view.pos.lerpVectors(view.anim.from, view.anim.to, ease);
-        view.pos.y += Math.sin(t * Math.PI) * (kind === 'hop' ? 0.14 : 0.44) - crouch;
-        const dir = view.anim.to.clone().sub(view.anim.from);
+        view.pos.lerpVectors(seg.from, seg.to, ease);
+        view.pos.y += Math.sin(t * Math.PI)
+          * (kind === 'hop' ? 0.14 : kind === 'bat-scare' ? 0.62 : 0.44) - crouch;
+        const dir = seg.to.clone().sub(seg.from);
         if (dir.lengthSq() > 0.001) {
           const wantYaw = Math.atan2(-dir.x, -dir.z) + Math.PI;
           let dy = wantYaw - view.yaw;
@@ -1352,20 +1625,22 @@ function animate() {
         }
         pitch = -Math.sin(t * Math.PI) * 0.24;
         // Wing timing: fast launch, glide at the arc's crest,
-        // flare again for the landing.
+        // flare again for the landing. A scare is all panic.
         const glide = Math.sin(t * Math.PI);
-        flapSpeed = 30 - glide * 15;
-        flapAmp = 0.58 - glide * 0.24;
-        // Pollen-dust trail while genuinely travelling.
+        flapSpeed = kind === 'bat-scare' ? 38 : 30 - glide * 15;
+        flapAmp = kind === 'bat-scare' ? 0.66 : 0.58 - glide * 0.24;
+        // Pollen-dust trail while genuinely travelling; aqua on a
+        // breeze ride so the push reads as wind, not flight.
         if (kind !== 'hop' && t > 0.12 && t < 0.88 && now - view.trailAt > 55
           && save.settings.flash) {
           view.trailAt = now;
           burst(view.pos.clone().setY(view.pos.y - 0.08),
-            COLOURS[state.moths[i].colour].hex, 2, 0.22);
+            kind === 'breeze' ? '#7fd1c8' : COLOURS[state.moths[i].colour].hex,
+            2, 0.22);
         }
       }
-      if (t >= 1) {
-        view.pos.copy(view.anim.to);
+      if (tAll >= 1) {
+        view.pos.copy(segs[segs.length - 1].to);
         view.anim = null;
         view.land = 1; // landing settle squash
       }
@@ -1401,6 +1676,55 @@ function animate() {
     const flap = Math.sin(elapsed * flapSpeed + view.flapPhase) * flapAmp;
     view.wings.forEach(({ pivot, side }) => {
       pivot.rotation.z = side * (0.18 + flap);
+    });
+  });
+  // the bat: hovers over next turn's patrol cell (this turn's while
+  // moths are mid-flight), wings slow and heavy, eyes amber — or
+  // closed and still when hushed.
+  if (batView && level && state) {
+    const cell = batAt(level, animating ? Math.max(1, state.turns) : state.turns + 1);
+    if (cell) {
+      const p = cellPos(level, cell.x, cell.y);
+      const hushed = state.hushed && !animating;
+      batView.swoop = Math.max(0, batView.swoop - dt * 1.6);
+      const swoopDip = Math.sin(batView.swoop * Math.PI) * 0.55;
+      const target = new THREE.Vector3(p.x,
+        (hushed ? 1.28 : 1.5) - swoopDip, p.z);
+      batView.pos.lerp(target, Math.min(1, dt * 3.4));
+      const bob = Math.sin(elapsed * 2.1 + batView.flapPhase) * 0.07;
+      batView.group.position.set(batView.pos.x, batView.pos.y + bob, batView.pos.z);
+      batView.group.rotation.y = Math.PI + Math.sin(elapsed * 0.7 + batView.flapPhase) * 0.35;
+      batView.group.rotation.x = swoopDip * 0.5;
+      const flap = hushed
+        ? 0.12 + Math.sin(elapsed * 1.4 + batView.flapPhase) * 0.05
+        : Math.sin(elapsed * 7.5 + batView.flapPhase) * 0.5;
+      batView.wings.forEach(({ pivot, side }) => {
+        pivot.rotation.z = side * (hushed ? -0.55 : 0.22 + flap);
+      });
+      batView.eyes.forEach((eye) => eye.scale.set(1, hushed ? 0.18 : 1, 1));
+      batView.eyeMat.emissiveIntensity = hushed ? 0.25 : 1.6;
+      batView.ring.position.set(batView.pos.x, 0.07, batView.pos.z);
+      batView.ring.material.emissiveIntensity = hushed
+        ? 0.25 : 0.75 + Math.sin(elapsed * 4) * 0.3;
+    }
+  }
+  // breeze ribbons: chevrons drift the way it blows; the row
+  // brightens when the next Flutter is a named breeze turn.
+  breezeViews.forEach((view) => {
+    const blowsNext = level && state
+      && breezeOn(level, state.turns + 1).includes(view.row);
+    const targetOpacity = blowsNext ? 0.36 : 0.17;
+    view.ribbon.material.opacity += (targetOpacity
+      - view.ribbon.material.opacity) * Math.min(1, dt * 4);
+    view.chevMat.opacity = blowsNext
+      ? 0.85 + Math.sin(elapsed * 6) * 0.15 : 0.62;
+    const span = level.w * CELL;
+    view.chevrons.forEach((chev, ci) => {
+      const base = cellPos(level, ci, view.row.y).x;
+      const drift = ((elapsed * (blowsNext ? 1.5 : 0.55) + ci * 0.37) % 1) - 0.5;
+      chev.position.x = base + drift * CELL * view.row.dx;
+      if (chev.position.x > span / 2) chev.position.x -= span;
+      if (chev.position.x < -span / 2) chev.position.x += span;
     });
   });
   updateParticles(dt);
@@ -1447,5 +1771,6 @@ window.__moth = {
   startLevel: (id) => startLevel(id),
   toggle: (lampId) => toggleLamp(lampId),
   flutter: () => flutter(),
+  spend: (kind) => spendRescue(kind),
   animating: () => animating,
 };

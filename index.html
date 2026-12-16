@@ -6,7 +6,7 @@
 <title>Moth &amp; Moonflower — a night-garden lamp puzzle</title>
 <meta name="description" content="Moth &amp; Moonflower: a 3D night-garden puzzle. Toggle the garden lamps lit or dark, then Flutter — every moth seeks its nearest lit lamp. Settle each moth on its matching moonflower before moonset.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 {
   "imports": {
@@ -39,9 +39,13 @@
   <p class="card-title">Garden card <span>each moth to its own colour</span></p>
   <div id="card-rows"></div>
   <div class="chip-row">
-    <button id="chip-breeze" class="chip" type="button" title="Sealed — a later garden stirs">? Breeze</button>
-    <button id="chip-bat" class="chip" type="button" title="Sealed — something roosts in the eaves">? Bat</button>
-    <button id="chip-pollen" class="chip" type="button" title="Sealed — the pollen purse">? Pollen</button>
+    <button id="chip-breeze" class="chip" type="button">? Breeze</button>
+    <button id="chip-bat" class="chip" type="button">? Bat</button>
+    <button id="chip-pollen" class="chip" type="button">? Pollen</button>
+  </div>
+  <div id="rescue-row" class="rescue-row hidden">
+    <button id="btn-hush" class="rescue-btn" type="button">Hush the bat<span>2 pollen · key H</span></button>
+    <button id="btn-borrow" class="rescue-btn" type="button">Borrow a turn<span>3 pollen · key T</span></button>
   </div>
   <p id="hint" class="hint"></p>
 </div>
@@ -73,10 +77,10 @@
         colour before the moon sets.</p>
       <button id="btn-play" class="btn btn-primary" type="button">Step into the garden</button>
       <p id="menu-progress" class="menu-progress">Garden book — no moths settled yet. The night is yours.</p>
-      <ul class="menu-systems" aria-label="Sealed systems in later gardens">
-        <li><span class="sys-dot sys-breeze" aria-hidden="true"></span>Breeze<span>sealed — marked rows will push moths sideways</span></li>
-        <li><span class="sys-dot sys-bat" aria-hidden="true"></span>Bat<span>sealed — a patrol in the eaves startles moths back</span></li>
-        <li><span class="sys-dot sys-pollen" aria-hidden="true"></span>Pollen &amp; nectar<span>sealed — spare turns bank pollen for rescues</span></li>
+      <ul class="menu-systems" aria-label="Systems that stir awake in later gardens">
+        <li><span class="sys-dot sys-breeze" aria-hidden="true"></span>Breeze<span>from Garden 7 — marked rows push moths sideways on named turns</span></li>
+        <li><span class="sys-dot sys-bat" aria-hidden="true"></span>Bat<span>from Garden 8 — a patrol in the eaves startles moths back</span></li>
+        <li><span class="sys-dot sys-pollen" aria-hidden="true"></span>Pollen &amp; nectar<span>spare turns bank pollen; spend it to hush the bat or borrow a turn</span></li>
       </ul>
       <p id="menu-stats" class="menu-stats">Tonight's settling — the garden waits on your first bloom.</p>
       <p class="menu-ornament" aria-hidden="true">☾ &nbsp;✦ &nbsp;☽</p>
@@ -102,7 +106,9 @@
       <li>Each moth settles only on the <strong>moonflower of its own colour</strong>. Drift toward a wrong-colour flower and it shies away, staying put, turn spent, refusal named.</li>
       <li><strong>Hedges block:</strong> a moth slides to the next-best closer step, and if no step brings it closer it waits in hedge shadow. A moth on its lamp's cell basks and stays.</li>
       <li>Settle every moth within the turn budget; match par for rank S. Run out of turns and moonset closes the garden unsettled.</li>
-      <li><strong>Breeze, bat, pollen</strong> are sealed in these first gardens — the “?” chips on the garden card. Later gardens stir them awake.</li>
+      <li><strong>Breeze</strong> (from Garden 7): on named turns, every moth standing in the marked aqua row is pushed one cell sideways after its Flutter step — ride it, or be clear of the row.</li>
+      <li><strong>The bat</strong> (from Garden 8) patrols the lilac-marked cells, one step each turn. A moth that lands on it — by step or by breeze — is startled back to where it began the turn. The bat you see is where it will be on your next Flutter.</li>
+      <li><strong>Pollen &amp; nectar:</strong> spare turns on a win bank as pollen in your purse. Spend 2 to <strong>hush the bat</strong> for one Flutter (H), or 3 to <strong>borrow a turn</strong> before moonset (T). Rescues are bought with earlier speed — no garden needs them.</li>
     </ul>
     <button id="btn-how-back" class="btn btn-primary" type="button">Back to the garden gate</button>
   </div>
@@ -151,6 +157,6 @@
   </div>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>
