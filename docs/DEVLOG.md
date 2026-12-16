@@ -1,5 +1,25 @@
 # Moth & Moonflower — devlog
 
+## v0.5.0 — Moonlit Stone & Silver Leaves (M5 PEAK pass, 2026-12-16)
+
+A display pass, judged screenshot-first. The board is now pale
+moonlit stone flags — mineral clouds, hairline cracks, moss creeping
+from the edges, four tints in a broken checker — edged with rough
+stones and brass corner finials over dark soil. Hedges are clipped
+topiary: a procedural silver-green leaf texture with cream blossom
+dots, three-lobed crowns, varied per cell; the same leaves dress the
+background hedge rows, trees and new foreground silhouettes.
+Moonflowers are open trumpets in their own colour with amber
+stamens, cupped shut until their moth settles. Moth wings carry
+their colour to the body with an inked outline (the cream moth no
+longer vanishes against a lit lamp), and moths sharing a cell fan
+wider with a height stagger. Lit lamps pool warm light on the flags.
+The bat's patrol cells are pulsing lilac rings; breeze rows lay flat
+double-chevron arrows pointing downwind. A lilac rim light lifts
+everything off the indigo, the glasshouse windows glow amber, the
+menu fits the whole round on one pane at desktop heights, and
+portrait framing finally fills the screen with the garden.
+
 ## v0.4.0 — The Garden Stirs (M4 depth systems, 2026-12-16)
 
 The three sealed systems wake, one at a time, then combined.
