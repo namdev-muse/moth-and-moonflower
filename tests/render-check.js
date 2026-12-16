@@ -1,5 +1,5 @@
-// Moth & Moonflower v0.2.0 — headless render check: menu renders
-// v0.2.0 over the live garden, denial names itself, the solver line
+// Moth & Moonflower v0.3.0 — headless render check: menu renders
+// v0.3.0 over the live garden, denial names itself, the solver line
 // wins Garden 1 through public inputs (lamp buttons + Flutter),
 // all-lamps-on spam loses, pause/settings/how screens open, and no
 // console errors anywhere. Run: node tests/render-check.js
@@ -20,8 +20,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is Moth & Moonflower',
     (await page.locator('#screen-menu h1').innerText()).includes('Moonflower'));
-  check('hook reports v0.2.0',
-    await page.evaluate(() => window.__moth.version) === '0.2.0');
+  check('hook reports v0.3.0',
+    await page.evaluate(() => window.__moth.version) === '0.3.0');
   check('twelve garden cards in four acts',
     await page.locator('.level-card').count() === 12
     && await page.locator('.act-head').count() === 4);
@@ -62,6 +62,15 @@ try {
   check('no-lamp denial named in toast', /No lamp is lit/.test(toastText), toastText);
   check('denial spent no turn',
     await page.evaluate(() => window.__moth.state().turns) === 0);
+  check('denial toast carries denial kind',
+    (await page.locator('#toast').getAttribute('class')).includes('toast-denial'));
+  check('projected score shown before any win',
+    (await page.locator('#hud-score').innerText()).startsWith('~'));
+  // Key 4 in a 3-lamp garden is a named denial, never silence
+  await page.keyboard.press('4');
+  await page.waitForTimeout(250);
+  check('unknown lamp key named',
+    /no lamp 4/.test(await page.locator('#toast-text').innerText()));
 
   // Solver line wins through public inputs: lamp buttons + Flutter
   const line = solve(LEVELS[0]);
@@ -78,7 +87,7 @@ try {
   check('solver line wins garden 1 at par in browser',
     endState.status === 'won' && endState.turns === LEVELS[0].par,
     `${endState.status} in ${endState.turns}`);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1700);
   check('complete screen opens with rank S',
     await page.locator('#screen-complete.open').count() === 1
     && (await page.locator('#complete-rank').innerText()) === 'S');
@@ -95,7 +104,7 @@ try {
   }
   const lostState = await page.evaluate(() => window.__moth.state());
   check('all-lamps-on spam loses garden 2', lostState.status === 'lost', lostState.status);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1500);
   check('gameover screen opens', await page.locator('#screen-gameover.open').count() === 1);
 
   // Retry + pause + keyboard toggle/flutter
@@ -116,6 +125,36 @@ try {
   await page.keyboard.press('r');
   await page.waitForTimeout(300);
   check('R restages', await page.evaluate(() => window.__moth.state().turns) === 0);
+
+  // Input buffering: a toggle pressed mid-flight fires on landing
+  await page.evaluate(() => {
+    window.__moth.toggle('east');
+    window.__moth.flutter();
+    window.__moth.toggle('east'); // buffered while animating
+  });
+  await waitIdle();
+  await page.waitForTimeout(300);
+  const bufState = await page.evaluate(() => window.__moth.state());
+  check('buffered toggle fires after flight',
+    bufState.turns === 1 && bufState.lamps[1] === false,
+    JSON.stringify({ turns: bufState.turns, lamps: bufState.lamps }));
+  check('moon shadow grows as turns spend',
+    await page.evaluate(() => getComputedStyle(document.documentElement)
+      .getPropertyValue('--moon-shadow').trim()) !== '0px');
+  // Wrong-colour brake (Garden 5, solver turn 1) reads as denial kind
+  await page.evaluate(() => window.__moth.startLevel(5));
+  await page.waitForTimeout(300);
+  const brake = solve(LEVELS[4])[0];
+  for (const id of brake.toggles) {
+    const idx = LEVELS[4].lamps.findIndex((l) => l.id === id);
+    await page.keyboard.press(String(idx + 1));
+  }
+  await page.keyboard.press(' ');
+  await waitIdle();
+  await page.waitForTimeout(200);
+  check('wrong-flower toast carries denial kind',
+    (await page.locator('#toast').getAttribute('class')).includes('toast-denial'),
+    await page.locator('#toast-text').innerText());
 
   check('no console errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {

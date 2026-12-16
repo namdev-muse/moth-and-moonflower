@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.2.0 — screenshot set for eye inspection:
+// Moth & Moonflower v0.3.0 — screenshot set for eye inspection:
 // menu + active play at 1280x720 / 2560x1080 / 1080x2340, gardens
 // 2 and 3, a denial, a flutter motion sequence (anticipation →
 // flight → settle), complete and gameover states. Saved to
@@ -75,6 +75,9 @@ try {
   check('motion-b-flight-1280x720',
     await game.shot(path.join(OUT, 'motion-b-flight-1280x720.png')));
   await waitIdle(page);
+  await page.waitForTimeout(200);
+  check('motion-c-settle-1280x720',
+    await game.shot(path.join(OUT, 'motion-c-settle-1280x720.png')));
   // finish garden 1 for the complete frame
   const line = solve(LEVELS[0]);
   // already spent turn 1 (east); replay remaining solver steps from turn 2
@@ -100,6 +103,31 @@ try {
   }
   await page.waitForTimeout(2800);
   check('gameover-1280x720', await game.shot(path.join(OUT, 'gameover-1280x720.png')));
+  // Wrong-colour shy: Garden 5's brake fires on solver turn 1
+  await game.goto('?level=5&unlock=1');
+  await page.waitForTimeout(500);
+  const brake = solve(LEVELS[4])[0];
+  for (const t of brake.toggles) {
+    const idx = LEVELS[4].lamps.findIndex((l) => l.id === t);
+    await page.keyboard.press(String(idx + 1));
+  }
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(420);
+  check('wrong-flower-1280x720',
+    await game.shot(path.join(OUT, 'wrong-flower-1280x720.png')));
+  await waitIdle(page);
+  // Moonset pressure: burn Garden 1 down to two turns left
+  await game.goto('?level=1&unlock=1');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('2');
+  for (let i = 0; i < LEVELS[0].budget - 2; i++) {
+    await page.keyboard.press(' ');
+    await waitIdle(page);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(300);
+  check('moonset-near-1280x720',
+    await game.shot(path.join(OUT, 'moonset-near-1280x720.png')));
   check('sequence: no console errors', game.errors.length === 0,
     game.errors.join(' | '));
 } finally {
