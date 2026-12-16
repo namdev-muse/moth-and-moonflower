@@ -6,8 +6,14 @@ dark — that part is free — then **Flutter**, and every moth drifts one
 cell toward its nearest lit lamp. Settle each moth on the moonflower
 of its own colour before the moon sets.
 
-**Play:** https://namdev-muse.github.io/moth-and-moonflower/ *(live
-from the first milestone run of the sprint; M1 was built locally)*
+**Play:** https://namdev-muse.github.io/moth-and-moonflower/
+
+Twelve gardens in four acts — The Moonlit Garden, The Glasshouse
+Rows, The Hedge Maze, The Last Moon — each with a solver-certified
+par, a one-line teach hint, and a distinct trick: mirror capture,
+hedge bays, combo shepherding, the aqua crossing, the wrong-colour
+brake, a hedge wall to slide up, two-lamp pairs, a tall fountain
+court, a tempting centre lamp, and Moonset itself.
 
 ![Menu over the live night garden](docs/screenshots/menu-1280x720.png)
 ![Active play — lamps lit, moths drifting](docs/screenshots/gameplay-1280x720.png)
@@ -36,7 +42,7 @@ and flower colour — never which toggles to make. Two lit lamps can
 shepherd two moths at once, and darkening a lamp sets a moth free;
 that interplay is the puzzle.
 
-Sealed in these first gardens (the “?” chips): **breeze rows** that
+Sealed for now (the “?” chips): **breeze rows** that
 push moths sideways, a **bat patrol** in the conservatory eaves, and
 **pollen & nectar** rescues bought with spare turns. Their rules are
 already defined and unit-tested in the sim; later gardens wake them.

@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.1.0 — Three.js view over the pure sim in
+// Moth & Moonflower v0.2.0 — Three.js view over the pure sim in
 // physics.js. A moonlit conservatory garden: deep indigo night,
 // silver-green hedges, cream moonflowers, amber lamps, patterned
 // moths. Toggle lamps for free, Flutter to drift every moth one
@@ -696,7 +696,15 @@ function refreshMenu() {
     : "Tonight's settling — the garden waits on your first bloom.";
   const cards = $('level-cards');
   cards.innerHTML = '';
+  let lastAct = null;
   LEVELS.forEach((lv) => {
+    if (lv.act !== lastAct) {
+      lastAct = lv.act;
+      const head = document.createElement('p');
+      head.className = 'act-head';
+      head.innerHTML = `<span aria-hidden="true">☾</span> ${lv.act} <span aria-hidden="true">☽</span>`;
+      cards.appendChild(head);
+    }
     const locked = !unlockAll && lv.id > save.unlocked;
     const best = save.best[lv.id];
     const btn = document.createElement('button');

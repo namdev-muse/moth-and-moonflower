@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.1.0 — pure simulation. No DOM, no canvas,
+// Moth & Moonflower v0.2.0 — pure simulation. No DOM, no canvas,
 // no Math.random: the same lamps always draw the same moths.
 //
 // One readable verb: toggle a garden lamp. Toggling a lamp lit or
@@ -40,7 +40,7 @@
 // bat or straight into it, waiting out the bat costs the turns
 // pollen prices, and rescues are bought with earlier speed.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const COLOURS = {
   cream: { name: 'cream', hex: '#f3e5c3' },
@@ -129,6 +129,221 @@ export const LEVELS = [
       { colour: 'cream', x: 6, y: 1 },
       { colour: 'lilac', x: 6, y: 3 },
       { colour: 'rose', x: 4, y: 4 },
+    ],
+    systems: null,
+  },
+  // ---- Act II: The Glasshouse Rows (aqua joins; brake, bays) ----
+  {
+    id: 4, name: 'The Aqua Crossing', act: 'The Glasshouse Rows', par: 8,
+    w: 9, h: 5,
+    hint: 'Undine, the aqua moth, joins the round. Moths may cross paths freely — only flowers care about colour.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 2 },
+      { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
+      { id: 'north', name: 'North Trellis lamp', x: 4, y: 0 },
+    ],
+    hedges: [[1, 4], [0, 0], [8, 4]],
+    moths: [
+      { colour: 'aqua', name: 'Undine', x: 2, y: 1 },
+      { colour: 'cream', name: 'Pale', x: 7, y: 3 },
+      { colour: 'rose', name: 'Rosalind', x: 4, y: 4 },
+    ],
+    flowers: [
+      { colour: 'aqua', x: 6, y: 1 },
+      { colour: 'cream', x: 4, y: 2 },
+      { colour: 'rose', x: 6, y: 4 },
+    ],
+    systems: null,
+  },
+  {
+    id: 5, name: 'The Wrong Colour Brake', act: 'The Glasshouse Rows', par: 9,
+    w: 9, h: 6,
+    hint: 'A moth shies from the wrong colour and stays put. A shy moth is a parked moth — use the brake.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 2 },
+      { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
+      { id: 'north', name: 'North Trellis lamp', x: 4, y: 0 },
+      { id: 'south', name: 'South Pond lamp', x: 4, y: 5 },
+    ],
+    hedges: [[2, 0], [6, 5], [0, 5]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 1, y: 2 },
+      { colour: 'lilac', name: 'Vesper', x: 5, y: 2 },
+      { colour: 'aqua', name: 'Undine', x: 2, y: 4 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 6, y: 2 },
+      { colour: 'lilac', x: 1, y: 2 },
+      { colour: 'aqua', x: 7, y: 4 },
+    ],
+    systems: null,
+  },
+  {
+    id: 6, name: 'Four Wings at Dusk', act: 'The Glasshouse Rows', par: 12,
+    w: 10, h: 6,
+    hint: 'Four moths, three lamps in sequence — and every shortcut lamp captures someone.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
+      { id: 'east', name: 'East Arch lamp', x: 9, y: 3 },
+      { id: 'north', name: 'North Trellis lamp', x: 7, y: 0 },
+      { id: 'south', name: 'South Pond lamp', x: 9, y: 5 },
+    ],
+    hedges: [[7, 5], [6, 4], [0, 0], [9, 0]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 1, y: 1 },
+      { colour: 'aqua', name: 'Undine', x: 1, y: 4 },
+      { colour: 'rose', name: 'Rosalind', x: 9, y: 3 },
+      { colour: 'lilac', name: 'Vesper', x: 6, y: 5 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 8, y: 1 },
+      { colour: 'aqua', x: 4, y: 3 },
+      { colour: 'rose', x: 8, y: 3 },
+      { colour: 'lilac', x: 7, y: 2 },
+    ],
+    systems: null,
+  },
+  // ---- Act III: The Hedge Maze (crossings, the wall, pairs) ----
+  {
+    id: 7, name: 'The Crossing Bells', act: 'The Hedge Maze', par: 8,
+    w: 9, h: 6,
+    hint: 'Moths cross freely; only flowers care about colour. Ring the east bell, then the west.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 2 },
+      { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
+      { id: 'south', name: 'South Pond lamp', x: 4, y: 5 },
+    ],
+    hedges: [[4, 0], [0, 5], [8, 5]],
+    moths: [
+      { colour: 'lilac', name: 'Vesper', x: 2, y: 4 },
+      { colour: 'cream', name: 'Pale', x: 7, y: 1 },
+      { colour: 'rose', name: 'Rosalind', x: 4, y: 1 },
+    ],
+    flowers: [
+      { colour: 'lilac', x: 6, y: 4 },
+      { colour: 'cream', x: 4, y: 2 },
+      { colour: 'rose', x: 6, y: 1 },
+    ],
+    systems: null,
+  },
+  {
+    id: 8, name: 'The Hedge Wall', act: 'The Hedge Maze', par: 10,
+    w: 10, h: 6,
+    hint: 'A hedge wall bars the garden. Slide a moth up the wall, through the gap at the top, and down the other side.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
+      { id: 'east', name: 'East Arch lamp', x: 9, y: 3 },
+      { id: 'north', name: 'North Trellis lamp', x: 5, y: 0 },
+      { id: 'south', name: 'South Pond lamp', x: 5, y: 5 },
+    ],
+    hedges: [[5, 1], [5, 2], [5, 3], [5, 4], [6, 5], [7, 4]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 3, y: 3 },
+      { colour: 'rose', name: 'Rosalind', x: 7, y: 3 },
+      { colour: 'aqua', name: 'Undine', x: 7, y: 5 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 8, y: 0 },
+      { colour: 'rose', x: 7, y: 1 },
+      { colour: 'aqua', x: 6, y: 3 },
+    ],
+    systems: null,
+  },
+  {
+    id: 9, name: 'Two Lamps Burning', act: 'The Hedge Maze', par: 9,
+    w: 9, h: 6,
+    hint: 'Light two lamps at once and each moth answers its nearest. Shepherd in pairs.',
+    lamps: [
+      { id: 'east', name: 'East Arch lamp', x: 8, y: 2 },
+      { id: 'orangery', name: 'Orangery lamp', x: 0, y: 0 },
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
+      { id: 'south', name: 'South Pond lamp', x: 7, y: 5 },
+    ],
+    hedges: [[5, 5], [4, 4], [3, 2], [6, 0]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 4, y: 1 },
+      { colour: 'lilac', name: 'Vesper', x: 1, y: 4 },
+      { colour: 'rose', name: 'Rosalind', x: 8, y: 4 },
+      { colour: 'aqua', name: 'Undine', x: 4, y: 5 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 8, y: 1 },
+      { colour: 'lilac', x: 1, y: 1 },
+      { colour: 'rose', x: 2, y: 3 },
+      { colour: 'aqua', x: 3, y: 4 },
+    ],
+    systems: null,
+  },
+  // ---- Act IV: The Last Moon (court, temptation, moonset) ----
+  {
+    id: 10, name: 'The Fountain Court', act: 'The Last Moon', par: 7,
+    w: 6, h: 9,
+    hint: 'The fountain court is tall and kind. Breathe — the last moon is coming.',
+    lamps: [
+      { id: 'north', name: 'Fountain lamp', x: 1, y: 0 },
+      { id: 'south', name: 'South Pond lamp', x: 3, y: 8 },
+      { id: 'east', name: 'East Arch lamp', x: 5, y: 4 },
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 4 },
+    ],
+    hedges: [[5, 0], [0, 8], [5, 8]],
+    moths: [
+      { colour: 'aqua', name: 'Undine', x: 1, y: 6 },
+      { colour: 'cream', name: 'Pale', x: 4, y: 1 },
+      { colour: 'rose', name: 'Rosalind', x: 4, y: 4 },
+    ],
+    flowers: [
+      { colour: 'aqua', x: 1, y: 2 },
+      { colour: 'cream', x: 3, y: 3 },
+      { colour: 'rose', x: 4, y: 2 },
+    ],
+    systems: null,
+  },
+  {
+    id: 11, name: 'The Tempting Lamp', act: 'The Last Moon', par: 10,
+    w: 10, h: 6,
+    hint: 'The fountain lamp is nearest to everyone — and right for no one. Keep temptation dark.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
+      { id: 'east', name: 'East Arch lamp', x: 9, y: 3 },
+      { id: 'north', name: 'North Trellis lamp', x: 5, y: 0 },
+      { id: 'fountain', name: 'Fountain lamp', x: 5, y: 3 },
+    ],
+    hedges: [[0, 0], [9, 0], [0, 5], [9, 5]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 3, y: 1 },
+      { colour: 'aqua', name: 'Undine', x: 4, y: 5 },
+      { colour: 'lilac', name: 'Vesper', x: 5, y: 5 },
+      { colour: 'rose', name: 'Rosalind', x: 8, y: 4 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 7, y: 1 },
+      { colour: 'aqua', x: 7, y: 5 },
+      { colour: 'lilac', x: 5, y: 2 },
+      { colour: 'rose', x: 3, y: 3 },
+    ],
+    systems: null,
+  },
+  {
+    id: 12, name: 'Moonset', act: 'The Last Moon', par: 13,
+    w: 11, h: 6,
+    hint: 'Four moths, every trick you know, one moon. Settle the whole round before moonset.',
+    lamps: [
+      { id: 'west', name: 'West Gate lamp', x: 0, y: 3 },
+      { id: 'east', name: 'East Arch lamp', x: 10, y: 3 },
+      { id: 'north', name: 'North Trellis lamp', x: 6, y: 0 },
+    ],
+    hedges: [[0, 0], [10, 0], [0, 5], [10, 5], [2, 2], [8, 4]],
+    moths: [
+      { colour: 'cream', name: 'Pale', x: 3, y: 1 },
+      { colour: 'aqua', name: 'Undine', x: 4, y: 5 },
+      { colour: 'lilac', name: 'Vesper', x: 6, y: 5 },
+      { colour: 'rose', name: 'Rosalind', x: 9, y: 4 },
+    ],
+    flowers: [
+      { colour: 'cream', x: 8, y: 1 },
+      { colour: 'aqua', x: 8, y: 5 },
+      { colour: 'lilac', x: 6, y: 2 },
+      { colour: 'rose', x: 3, y: 3 },
     ],
     systems: null,
   },
