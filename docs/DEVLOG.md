@@ -1,5 +1,37 @@
 # Moth & Moonflower — devlog
 
+## v0.4.0 — The Garden Stirs (M4 depth systems, 2026-12-16)
+
+The three sealed systems wake, one at a time, then combined.
+Gardens 1–6 keep the “?” chips; from Garden 7 the chips tell the
+truth about the garden you are in.
+
+- **Breeze (Garden 7):** the marked aqua row blows sideways on named
+  turns, after each moth's Flutter step. Chevrons drift the way it
+  blows and the row brightens before a breeze turn; the chip names
+  the turns. Ride it for a free cell, or be clear of the row.
+- **Bat (Garden 8):** a plum-dark patrol with scalloped wings and
+  amber eyes works the lilac dots, one cell each turn, and startles
+  any moth that lands on it back to where it began. It hovers over
+  next turn's cell, so timing is a decision, never a surprise.
+- **Pollen & nectar:** spare turns on a win bank pollen in a purse
+  that carries between gardens. Hush the bat for one Flutter (2,
+  key H) or borrow a turn before moonset (3, key T). Pars are
+  certified without rescues; a borrowed turn never re-banks itself
+  or inflates the score. Every refusal — no bat, already hushed,
+  empty purse — is named and free.
+- **Combined (Gardens 9–12):** breeze rows blow straight through
+  bat patrols, so the wind can carry a moth clear of the bat or
+  into it. Act III is renamed The Stirring Rows. New pars
+  7/11/8/9/9/11 for Gardens 7–12, solver-certified through the real
+  rules; ablation gates prove each system moves optimal play
+  (Garden 10 is pure interaction: either system alone is easier
+  than both together). Random/all-on/single-lamp bots still fail
+  every garden.
+- **Causal animation:** a moth's turn now plays segment by segment —
+  Flutter step, breeze ride (aqua trail), bat scare back — so the
+  whole chain reads in the world, in order.
+
 ## v0.3.0 — Wings & Lamplight (M3 feel & juice, 2026-12-16)
 
 The core verb gets its game-feel pass; no sim rules changed, pars
