@@ -1,5 +1,5 @@
-// Moth & Moonflower v0.4.0 — headless render check: menu renders
-// v0.4.0 over the live garden, denial names itself, the solver line
+// Moth & Moonflower v0.5.0 — headless render check: menu renders
+// v0.5.0 over the live garden, denial names itself, the solver line
 // wins Garden 1 through public inputs (lamp buttons + Flutter),
 // all-lamps-on spam loses, pause/settings/how screens open, the
 // depth systems wake in Gardens 7-8 (live chips, breeze turn,
@@ -22,8 +22,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is Moth & Moonflower',
     (await page.locator('#screen-menu h1').innerText()).includes('Moonflower'));
-  check('hook reports v0.4.0',
-    await page.evaluate(() => window.__moth.version) === '0.4.0');
+  check('hook reports v0.5.0',
+    await page.evaluate(() => window.__moth.version) === '0.5.0');
   check('twelve garden cards in four acts',
     await page.locator('.level-card').count() === 12
     && await page.locator('.act-head').count() === 4);

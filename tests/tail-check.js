@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.4.0 — tail check: deep links (?level=N,
+// Moth & Moonflower v0.5.0 — tail check: deep links (?level=N,
 // ?unlock=1) reach every garden, and the size sweep (1280x720,
 // 2560x1080, 1080x2340 portrait) has no clipped or overflowing UI
 // in menu or play. Run: node tests/tail-check.js
