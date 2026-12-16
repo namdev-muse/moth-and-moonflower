@@ -1,0 +1,78 @@
+# Moth & Moonflower
+
+A 3D night-garden lamp puzzle. The garden sleeps under a silver moon
+and the moths are restless over the hedges. Toggle the lamps lit or
+dark — that part is free — then **Flutter**, and every moth drifts one
+cell toward its nearest lit lamp. Settle each moth on the moonflower
+of its own colour before the moon sets.
+
+**Play:** https://namdev-muse.github.io/moth-and-moonflower/ *(live
+from the first milestone run of the sprint; M1 was built locally)*
+
+![Menu over the live night garden](docs/screenshots/menu-1280x720.png)
+![Active play — lamps lit, moths drifting](docs/screenshots/gameplay-1280x720.png)
+
+## How to play
+
+- **Toggle a lamp** lit or dark: tap it in the garden, tap its button,
+  keys **1–4**, or arrows to choose + **Enter**. Toggling is free —
+  arrange the light before you commit.
+- **Flutter** (**Space** or the moon button) moves *every* unsettled
+  moth one cell toward its **nearest lit lamp** and costs one turn.
+  Ties go to the lowest-numbered lamp; step ties break east, north,
+  south, west.
+- **Hedges block:** a moth slides to the next-best closer step, and if
+  no step brings it closer it waits in hedge shadow. A moth already on
+  its lamp's cell basks and stays.
+- Each moth settles only on the **moonflower of its own colour**.
+  Drift toward a wrong-colour flower and it shies away, staying put —
+  the turn is spent and the refusal is named.
+- Settle every moth within the turn budget. Match par for rank **S**,
+  par+2 for **A**. Score, best and rank per garden are saved.
+- **R** restage · **P** pause · **M** mute.
+
+There is no oracle: the game shows which lamps are lit and every moth
+and flower colour — never which toggles to make. Two lit lamps can
+shepherd two moths at once, and darkening a lamp sets a moth free;
+that interplay is the puzzle.
+
+Sealed in these first gardens (the “?” chips): **breeze rows** that
+push moths sideways, a **bat patrol** in the conservatory eaves, and
+**pollen & nectar** rescues bought with spare turns. Their rules are
+already defined and unit-tested in the sim; later gardens wake them.
+
+## Tech
+
+- Three.js **0.160.0** pinned via jsdelivr import map, no build step —
+  static files, GitHub Pages friendly.
+- `physics.js` is a pure deterministic sim (no DOM, no canvas, no
+  `Math.random`): lamp toggles, Flutter movement, named denials, the
+  seeded breeze/bat/pollen rules, and an exact breadth-first solver
+  that certifies each garden's par by searching through the real
+  toggle/Flutter rules over every lamp subset. Budgets sit at par+3.
+- `game.js` is the view: ACES tone mapping, shadow-casting moonlight,
+  authored moths with patterned wings, lantern-cage lamps with real
+  point lights, blooming moonflowers, a conservatory glasshouse
+  backdrop, fireflies, particle bursts, and Web Audio chimes, flutter
+  noise and night ambience. Desktop-first 1920×1080, portrait-fit.
+- Bot gates prove the gardens can't be blundered through: random
+  toggle+Flutter (0/500 seeded per garden), all-lamps-on spam,
+  same-toggle-repeat, single-lamp spam and no-input all fail every
+  garden; the solver line wins each at par.
+
+## Develop
+
+```sh
+npm run serve          # http://localhost:8972
+npm test               # smoke (sim/solver/denials/depth) + bot gates
+npm run render-check   # headless Chromium: menu, denial, solver win, loss
+npm run tail-check     # deep links + size sweep, no overflow
+npm run screenshots    # docs/screenshots set for eye inspection
+```
+
+Playtests can deep-link any garden with `?level=N&unlock=1` (not in
+the player-facing UI).
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,20 @@
+{
+  "name": "moth-and-moonflower",
+  "version": "0.1.0",
+  "description": "Moth & Moonflower — a 3D night-garden lamp puzzle. Toggle the garden lamps, Flutter, and settle every moth on its matching moonflower before moonset.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "serve": "python3 -m http.server 8972",
+    "smoke": "node tests/smoke.js",
+    "bot": "node tests/bot.js",
+    "render-check": "node tests/render-check.js",
+    "tail-check": "node tests/tail-check.js",
+    "screenshots": "node tests/screenshots.js",
+    "test": "node tests/smoke.js && node tests/bot.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

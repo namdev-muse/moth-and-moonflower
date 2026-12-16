@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Moth &amp; Moonflower — a night-garden lamp puzzle</title>
+<meta name="description" content="Moth &amp; Moonflower: a 3D night-garden puzzle. Toggle the garden lamps lit or dark, then Flutter — every moth seeks its nearest lit lamp. Settle each moth on its matching moonflower before moonset.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="vignette" class="vignette" aria-hidden="true"></div>
+
+<!-- HUD: a moonlit glasshouse strip; turns to moonset is biggest -->
+<div id="hud" class="hidden">
+  <div class="hud-plate">
+    <span id="hud-level">Garden 1 — First Bloom</span>
+    <span id="hud-moon" title="Turns left before moonset"><span class="moon-glyph" aria-hidden="true"></span><span id="hud-turns-left">12</span></span>
+    <span id="hud-turns">Turn 0 / 12 · par 9</span>
+    <span id="hud-settled" title="Moths settled">Settled 0/2</span>
+    <span id="hud-score">0 pts</span>
+    <button id="btn-mute-hud" class="glass-btn" type="button" aria-label="Toggle sound">♪</button>
+    <button id="btn-pause" class="glass-btn" type="button" aria-label="Pause game">II</button>
+  </div>
+  <div class="hud-track" aria-hidden="true"><span id="hud-bar"></span><span id="hud-par-marker" title="Par"></span></div>
+</div>
+
+<!-- Garden card: who seeks what, and the sealed glasshouse chips -->
+<div id="gardencard" class="hidden" aria-label="Garden card">
+  <p class="card-title">Garden card <span>each moth to its own colour</span></p>
+  <div id="card-rows"></div>
+  <div class="chip-row">
+    <button id="chip-breeze" class="chip" type="button" title="Sealed — a later garden stirs">? Breeze</button>
+    <button id="chip-bat" class="chip" type="button" title="Sealed — something roosts in the eaves">? Bat</button>
+    <button id="chip-pollen" class="chip" type="button" title="Sealed — the pollen purse">? Pollen</button>
+  </div>
+  <p id="hint" class="hint"></p>
+</div>
+
+<!-- Lamp toggles + the moon-phase Flutter button -->
+<div id="lampbar" class="hidden" aria-label="Garden lamps">
+  <div id="lamp-row"></div>
+  <button id="btn-flutter" type="button"><span class="moon-phase" aria-hidden="true"></span>Flutter</button>
+</div>
+
+<p id="controls-line" class="hidden">Tap a lamp or keys 1–4 · arrows choose · Enter toggles · Space flutters · R restage · P pause · M mute</p>
+
+<div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
+<div id="intro" class="intro" aria-hidden="true"><span id="intro-text"></span></div>
+<div id="pops" class="pops" aria-hidden="true"></div>
+<div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- Main menu over the live night garden -->
+<div id="screen-menu" class="overlay open">
+  <div class="panel panel-menu">
+    <div class="menu-cols"><div class="menu-left">
+      <p class="title-stencil" aria-hidden="true">THE CONSERVATORY · AFTER DARK</p>
+      <h1>Moth &amp;<br>Moonflower</h1>
+      <p class="title-sub">— light · flutter · settle by moonset —</p>
+      <p class="menu-blurb">The garden sleeps under a silver moon and the moths
+        are restless over the hedges. Toggle the lamps lit or dark — that part
+        is free — then Flutter, and every moth drifts one step toward its
+        nearest lit lamp. Settle each moth on the moonflower of its own
+        colour before the moon sets.</p>
+      <button id="btn-play" class="btn btn-primary" type="button">Step into the garden</button>
+      <p id="menu-progress" class="menu-progress">Garden book — no moths settled yet. The night is yours.</p>
+      <ul class="menu-systems" aria-label="Sealed systems in later gardens">
+        <li><span class="sys-dot sys-breeze" aria-hidden="true"></span>Breeze<span>sealed — marked rows will push moths sideways</span></li>
+        <li><span class="sys-dot sys-bat" aria-hidden="true"></span>Bat<span>sealed — a patrol in the eaves startles moths back</span></li>
+        <li><span class="sys-dot sys-pollen" aria-hidden="true"></span>Pollen &amp; nectar<span>sealed — spare turns bank pollen for rescues</span></li>
+      </ul>
+      <p id="menu-stats" class="menu-stats">Tonight's settling — the garden waits on your first bloom.</p>
+      <p class="menu-ornament" aria-hidden="true">☾ &nbsp;✦ &nbsp;☽</p>
+    </div><div class="menu-right">
+      <p class="menu-label">Gardens on tonight's round</p>
+      <div id="level-cards" class="level-cards"></div>
+      <div class="menu-row">
+        <button id="btn-how" class="btn btn-secondary" type="button">How moths find flowers</button>
+        <button id="btn-settings" class="btn btn-secondary" type="button">Settings</button>
+        <button id="btn-mute" class="btn btn-secondary" type="button">Sound: on</button>
+      </div>
+      <p class="menu-foot">Toggles are free · every Flutter is one turn · the nearest lit lamp wins each moth</p>
+    </div></div>
+  </div>
+</div>
+
+<div id="screen-how" class="overlay">
+  <div class="panel">
+    <h2>How moths find flowers</h2>
+    <ul class="how-list">
+      <li><strong>Toggle a lamp</strong> lit or dark with one tap (or keys 1–4, or arrows + Enter). Toggling is <strong>free</strong> — arrange the light before you commit.</li>
+      <li><strong>Flutter</strong> (Space) moves <em>every</em> unsettled moth one cell toward its <strong>nearest lit lamp</strong> and costs <strong>one turn</strong>. The whole garden drifts together, so timing is the puzzle.</li>
+      <li>Each moth settles only on the <strong>moonflower of its own colour</strong>. Drift toward a wrong-colour flower and it shies away, staying put, turn spent, refusal named.</li>
+      <li><strong>Hedges block:</strong> a moth slides to the next-best closer step, and if no step brings it closer it waits in hedge shadow. A moth on its lamp's cell basks and stays.</li>
+      <li>Settle every moth within the turn budget; match par for rank S. Run out of turns and moonset closes the garden unsettled.</li>
+      <li><strong>Breeze, bat, pollen</strong> are sealed in these first gardens — the “?” chips on the garden card. Later gardens stir them awake.</li>
+    </ul>
+    <button id="btn-how-back" class="btn btn-primary" type="button">Back to the garden gate</button>
+  </div>
+</div>
+
+<div id="screen-settings" class="overlay">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label class="setting">Volume <input type="range" id="set-volume" min="0" max="100" value="80"></label>
+    <label class="setting"><input type="checkbox" id="set-shake" checked> Screen shake</label>
+    <label class="setting"><input type="checkbox" id="set-flash" checked> Lamp flares</label>
+    <label class="setting"><input type="checkbox" id="set-music" checked> Night ambience</label>
+    <button id="btn-settings-back" class="btn btn-primary" type="button">Back</button>
+  </div>
+</div>
+
+<div id="screen-pause" class="overlay">
+  <div class="panel">
+    <h2>Paused</h2>
+    <p class="panel-text">The moths hang in the lamplight, wings still.</p>
+    <button id="btn-resume" class="btn btn-primary" type="button">Resume the garden</button>
+    <button id="btn-restage-pause" class="btn btn-secondary" type="button">Restage garden (R)</button>
+    <button id="btn-quit-pause" class="btn btn-secondary" type="button">Back to the garden gate</button>
+  </div>
+</div>
+
+<div id="screen-complete" class="overlay">
+  <div class="panel">
+    <p class="title-stencil" aria-hidden="true">EVERY MOTH SETTLED</p>
+    <h2 id="complete-title">Garden in bloom</h2>
+    <p id="complete-rank" class="rank-stamp">S</p>
+    <p id="complete-text" class="panel-text"></p>
+    <button id="btn-next" class="btn btn-primary" type="button">Next garden</button>
+    <button id="btn-replay" class="btn btn-secondary" type="button">Flutter it again</button>
+    <button id="btn-menu-complete" class="btn btn-secondary" type="button">Garden gate</button>
+  </div>
+</div>
+
+<div id="screen-gameover" class="overlay">
+  <div class="panel">
+    <p class="title-stencil" aria-hidden="true">THE MOON HAS SET</p>
+    <h2>Unsettled</h2>
+    <p id="gameover-text" class="panel-text"></p>
+    <button id="btn-retry" class="btn btn-primary" type="button">Restage the garden</button>
+    <button id="btn-menu-gameover" class="btn btn-secondary" type="button">Garden gate</button>
+  </div>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
