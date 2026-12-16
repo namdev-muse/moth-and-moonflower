@@ -1,4 +1,4 @@
-/* Moth & Moonflower v0.4.0 — moonlit conservatory glasshouse UI.
+/* Moth & Moonflower v0.5.0 — moonlit conservatory glasshouse UI.
    Deep indigo glass panes, silver filigree rules, amber lamplight
    accents, elegant serif small-caps. Custom-authored for this
    garden; nothing here belongs in another game. */
@@ -401,3 +401,19 @@ body.denial-flash .vignette {
 .rescue-btn.cant-afford { opacity: 0.45; }
 .rescue-btn.armed { border-color: #9fe8c4; color: #d9ffe9; box-shadow: 0 0 14px rgba(159, 232, 196, 0.45); }
 @media (prefers-reduced-motion: reduce) { .chip.blowing { animation: none; } }
+
+/* ---------- M5 PEAK menu fit: the whole round on one pane ---------- */
+.level-cards { max-height: 60vh; }
+@media (max-height: 800px) and (min-width: 761px) {
+  .panel-menu { padding: 20px 30px; }
+  .panel-menu h1 { font-size: 54px; }
+  .panel-menu .menu-blurb { font-size: 14.5px; margin-bottom: 10px; }
+  .panel-menu .menu-systems { margin-top: 10px; padding-top: 9px; }
+  .panel-menu .menu-systems li { padding: 2.5px 0; font-size: 14.5px; }
+  .panel-menu .menu-ornament { margin-top: 10px; }
+  .level-cards { max-height: 64vh; gap: 6px; }
+  .level-card { padding: 6px 13px; }
+  .level-card .lc-name { font-size: 15px; }
+  .act-head { margin: 7px 0 1px; }
+  #btn-play { font-size: 17px; padding: 12px 28px; }
+}

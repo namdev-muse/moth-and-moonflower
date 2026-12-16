@@ -18,6 +18,7 @@ centre lamp, and Moonset itself.
 
 ![Menu over the live night garden](docs/screenshots/menu-1280x720.png)
 ![Active play — lamps lit, moths drifting](docs/screenshots/gameplay-1280x720.png)
+![Garden 9 — breeze row and bat patrol together](docs/screenshots/garden9-1280x720.png)
 
 ## How to play
 

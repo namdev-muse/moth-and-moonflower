@@ -1,4 +1,4 @@
-// Moth & Moonflower v0.4.0 — Three.js view over the pure sim in
+// Moth & Moonflower v0.5.0 — Three.js view over the pure sim in
 // physics.js. A moonlit conservatory garden: deep indigo night,
 // silver-green hedges, cream moonflowers, amber lamps, patterned
 // moths. Toggle lamps for free, Flutter to drift every moth one
@@ -166,7 +166,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.24;
+renderer.toneMappingExposure = 1.31;
 $('canvas-wrap').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -186,6 +186,11 @@ scene.add(moonLight);
 const fill = new THREE.DirectionalLight(0xffd9a0, 0.28);
 fill.position.set(8, 6, 9);
 scene.add(fill);
+// lilac rim from behind the glasshouse so hedges, wings and the
+// bat lift off the indigo instead of sinking into it
+const rim = new THREE.DirectionalLight(0xb79ce0, 0.55);
+rim.position.set(7, 10, -14);
+scene.add(rim);
 
 // ---------------- procedural textures ----------------
 function canvasTexture(w, h, draw) {
@@ -201,7 +206,7 @@ const lawnTex = canvasTexture(512, 512, (g, w, h) => {
     g.fillStyle = i % 2 ? 'rgba(255,255,230,0.05)' : 'rgba(0,0,20,0.07)';
     g.fillRect(i * w / 8, 0, w / 8, h);
   }
-  for (let i = 0; i < 5200; i++) { // grass speckle
+  for (let i = 0; i < 3400; i++) { // grass speckle
     const x = Math.random() * w; const y = Math.random() * h;
     g.fillStyle = ['#2f5240', '#1e382b', '#3a6350', '#466f57'][i % 4];
     g.fillRect(x, y, 2, 3 + Math.random() * 3);
@@ -212,32 +217,75 @@ const lawnTex = canvasTexture(512, 512, (g, w, h) => {
   }
 });
 lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping;
-lawnTex.repeat.set(5, 5);
+lawnTex.repeat.set(7, 7);
 const stoneTex = canvasTexture(256, 256, (g, w, h) => {
-  g.fillStyle = '#5d6884'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = ['#6b7797', '#4e5975', '#7a86a5'][i % 3];
-    g.fillRect(Math.random() * w, Math.random() * h, 2.5, 2.5);
+  g.fillStyle = '#aeb9d4'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) { // broad mineral clouds
+    g.fillStyle = ['rgba(140,155,190,0.35)', 'rgba(205,214,235,0.32)',
+      'rgba(120,135,175,0.28)'][i % 3];
+    g.beginPath();
+    g.ellipse(Math.random() * w, Math.random() * h,
+      24 + Math.random() * 52, 14 + Math.random() * 30, Math.random() * 3, 0, 7);
+    g.fill();
   }
-  g.strokeStyle = 'rgba(30,36,60,0.55)'; g.lineWidth = 5;
+  for (let i = 0; i < 1500; i++) {
+    g.fillStyle = ['#98a6c6', '#c2cbe2', '#8b9abc'][i % 3];
+    g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+  }
+  g.strokeStyle = 'rgba(52,62,96,0.5)'; g.lineWidth = 1.6; // hairline cracks
+  for (let i = 0; i < 5; i++) {
+    let x = Math.random() * w; let y = Math.random() * h;
+    g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 5; j++) { x += (Math.random() - 0.5) * 56; y += (Math.random() - 0.5) * 56; g.lineTo(x, y); }
+    g.stroke();
+  }
+  for (let i = 0; i < 260; i++) { // moss creeping in from the edges
+    const edge = i % 4;
+    const x = edge === 0 ? Math.random() * 26 : edge === 1 ? w - Math.random() * 26 : Math.random() * w;
+    const y = edge === 2 ? Math.random() * 26 : edge === 3 ? h - Math.random() * 26 : Math.random() * h;
+    g.fillStyle = ['rgba(74,110,88,0.75)', 'rgba(96,132,104,0.65)'][i % 2];
+    g.beginPath(); g.arc(x, y, 1.6 + Math.random() * 3.2, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(38,46,80,0.65)'; g.lineWidth = 6;
   g.strokeRect(3, 3, w - 6, h - 6);
+  g.strokeStyle = 'rgba(240,244,255,0.35)'; g.lineWidth = 2;
+  g.strokeRect(9, 9, w - 18, h - 18);
 });
+// Silver-green leaf clusters for every hedge surface: clipped
+// topiary, not flat green boxes. Cream blossom dots throughout.
+const leafTex = canvasTexture(256, 256, (g, w, h) => {
+  g.fillStyle = '#2e4d3f'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1500; i++) {
+    const x = Math.random() * w; const y = Math.random() * h;
+    g.save(); g.translate(x, y); g.rotate(Math.random() * Math.PI);
+    g.fillStyle = ['#41685a', '#557f6b', '#6b9478', '#37594a', '#7fa58a'][i % 5];
+    g.beginPath(); g.ellipse(0, 0, 5.5 + Math.random() * 4, 2.4 + Math.random() * 1.8, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  for (let i = 0; i < 42; i++) {
+    g.fillStyle = 'rgba(246,239,220,0.9)';
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.8 + Math.random() * 1.6, 0, 7); g.fill();
+  }
+});
+leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping;
 function wingTexture(hex) {
   return canvasTexture(256, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const grad = g.createRadialGradient(30, 128, 10, 150, 128, 190);
-    grad.addColorStop(0, '#f6efdc'); grad.addColorStop(0.55, hex); grad.addColorStop(1, hex);
+    grad.addColorStop(0, hex); grad.addColorStop(0.45, hex); grad.addColorStop(1, '#f6efdc');
     g.fillStyle = grad;
     g.beginPath(); // forewing
     g.moveTo(18, 128);
     g.bezierCurveTo(70, 18, 205, 8, 240, 74);
     g.bezierCurveTo(252, 128, 170, 150, 60, 146);
     g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(24,28,58,0.6)'; g.lineWidth = 6; g.stroke();
     g.beginPath(); // hindwing
     g.moveTo(24, 140);
     g.bezierCurveTo(90, 150, 190, 168, 196, 214);
     g.bezierCurveTo(150, 250, 50, 226, 24, 168);
     g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(24,28,58,0.6)'; g.lineWidth = 6; g.stroke();
     // eye spots + banding, the moth's signature pattern
     g.fillStyle = 'rgba(24,28,58,0.85)';
     [[168, 82, 21], [132, 196, 15]].forEach(([x, y, r]) => {
@@ -326,11 +374,20 @@ scene.add(env);
     rail.position.set(0, 0.4 + Math.sin(a) * 7.5, Math.cos(a) * 7.5);
     house.add(rail);
   }
+  // warm lamplit windows inside the glasshouse
+  for (let i = -2; i <= 2; i++) {
+    const win = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffc98a, transparent: true, opacity: 0.34,
+      depthWrite: false }));
+    win.scale.set(3.4, 4.6, 1);
+    win.position.set(i * 2.9, 2.6, -1.5);
+    house.add(win);
+  }
   house.position.set(0, 0, -13.5);
   env.add(house);
   // layered hedge rows + trees ringing the garden
-  const hedgeMatFar = new THREE.MeshStandardMaterial({ color: 0x2c4a3e, roughness: 1 });
-  const hedgeMatMid = new THREE.MeshStandardMaterial({ color: 0x37594a, roughness: 1 });
+  const hedgeMatFar = new THREE.MeshStandardMaterial({ map: leafTex, color: 0x8fae9c, roughness: 1 });
+  const hedgeMatMid = new THREE.MeshStandardMaterial({ map: leafTex, color: 0xa9c4b2, roughness: 1 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3a2f33, roughness: 1 });
   const blobGeo = new THREE.SphereGeometry(1, 10, 8);
   function hedgeRow(z, mat, scale, count, spread) {
@@ -344,6 +401,14 @@ scene.add(env);
     }
   }
   hedgeRow(-10.5, hedgeMatFar, 1.15, 13, 30);
+  // foreground topiary silhouettes frame the shot (desktop + portrait)
+  [[-11.5, 8.6, 1.5], [11.5, 8.6, 1.5], [-13.5, 5.5, 1.15], [13.5, 5.5, 1.15]]
+    .forEach(([x, z, sc]) => {
+      const blob = new THREE.Mesh(blobGeo, hedgeMatFar);
+      blob.scale.set(sc * 1.7, sc, sc * 1.2);
+      blob.position.set(x, sc * 0.45, z);
+      env.add(blob);
+    });
   hedgeRow(-8.2, hedgeMatMid, 0.85, 11, 26);
   hedgeRow(10.2, hedgeMatMid, 0.62, 10, 30);
   for (let i = 0; i < 9; i++) {
@@ -385,6 +450,7 @@ let lampViews = [];
 let mothViews = [];
 let flowerViews = [];
 let batView = null;
+let patrolMat = null;
 let breezeViews = [];
 let selectedLamp = 0;
 let screen = 'menu';
@@ -395,8 +461,8 @@ function cellPos(lv, x, y) {
   return new THREE.Vector3((x - (lv.w - 1) / 2) * CELL, 0, (y - (lv.h - 1) / 2) * CELL);
 }
 
-const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x41685a, roughness: 0.95 });
-const hedgeTopMat = new THREE.MeshStandardMaterial({ color: 0x557f6b, roughness: 0.95 });
+const hedgeMat = new THREE.MeshStandardMaterial({ map: leafTex, color: 0xb9d2c2, roughness: 0.95 });
+const hedgeTopMat = new THREE.MeshStandardMaterial({ map: leafTex, color: 0xd2e4d6, roughness: 0.95 });
 const ironMat = new THREE.MeshStandardMaterial({ color: 0x2c3049, roughness: 0.45, metalness: 0.7 });
 const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9973f, roughness: 0.35, metalness: 0.8 });
 
@@ -441,6 +507,13 @@ function buildLamp(lampDef) {
   glow.scale.set(2.6, 2.6, 1); glow.position.y = 1.72;
   g.add(glow);
   // number medallion so keys 1-4 read in the world
+  // warm pool of lamplight on the flags when lit
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.05, 28),
+    new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffbe6e,
+      transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.09;
+  g.add(pool);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 24),
     new THREE.MeshStandardMaterial({ color: 0xc9d4ea, roughness: 0.4, metalness: 0.5,
       emissive: 0x39406e, emissiveIntensity: 0.4 }));
@@ -454,7 +527,7 @@ function buildLamp(lampDef) {
   pulse.rotation.x = Math.PI / 2; pulse.position.y = 0.07;
   g.add(pulse);
   g.userData = { lampId: lampDef.id };
-  return { group: g, globe, globeMat, light, glow, ring, pulse,
+  return { group: g, globe, globeMat, light, glow, pool, ring, pulse,
     flare: 0, litVisual: 0, pop: 0 };
 }
 
@@ -476,15 +549,16 @@ function buildFlower(flowerDef) {
   const head = new THREE.Group();
   head.position.y = 0.92;
   const petalMat = new THREE.MeshStandardMaterial({
-    color: 0xf6efdc, emissive: new THREE.Color(hex), emissiveIntensity: 0.34,
+    color: new THREE.Color(0xf6efdc).lerp(new THREE.Color(hex), 0.42),
+    emissive: new THREE.Color(hex), emissiveIntensity: 0.42,
     roughness: 0.55, side: THREE.DoubleSide });
   const petals = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 6; i++) {
     const pivot = new THREE.Group();
-    pivot.rotation.y = i / 7 * Math.PI * 2;
-    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), petalMat);
-    petal.scale.set(1.25, 0.16, 0.55);
-    petal.position.x = 0.34;
+    pivot.rotation.y = i / 6 * Math.PI * 2;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), petalMat);
+    petal.scale.set(1.55, 0.14, 0.52);
+    petal.position.x = 0.38;
     petal.castShadow = true;
     pivot.add(petal);
     head.add(pivot);
@@ -492,9 +566,23 @@ function buildFlower(flowerDef) {
   }
   const centreMat = new THREE.MeshStandardMaterial({
     color: hex, emissive: new THREE.Color(hex), emissiveIntensity: 0.55, roughness: 0.4 });
-  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), centreMat);
-  centre.scale.y = 0.66;
+  // open trumpet throat in the flower's own colour
+  const throat = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.09, 0.34, 14, 1, true), centreMat);
+  throat.position.y = 0.08;
+  head.add(throat);
+  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), centreMat);
+  centre.scale.y = 0.6; centre.position.y = 0.1;
   head.add(centre);
+  // amber stamens dusted with pollen
+  const stamenMat = new THREE.MeshStandardMaterial({
+    color: 0xffd68c, emissive: 0xe8a94e, emissiveIntensity: 0.9, roughness: 0.5 });
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), stamenMat);
+    tip.position.set(Math.cos(a) * 0.15, 0.3, Math.sin(a) * 0.15);
+    head.add(tip);
+  }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex, color: new THREE.Color(hex), transparent: true, opacity: 0.32,
     depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -521,7 +609,8 @@ function buildMoth(mothDef) {
   const g = new THREE.Group();
   const hex = COLOURS[mothDef.colour].hex;
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xe8ddc4, roughness: 0.85,
+    color: new THREE.Color(0xe8ddc4).lerp(new THREE.Color(hex), 0.5),
+    roughness: 0.85,
     emissive: new THREE.Color(hex), emissiveIntensity: 0.12 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), bodyMat);
   body.scale.set(0.82, 0.78, 1.75);
@@ -582,12 +671,12 @@ function cellOffsets(moths) {
     if (!byCell.has(k)) byCell.set(k, []);
     byCell.get(k).push(i);
   });
-  const offsets = moths.map(() => ({ x: 0, z: 0 }));
+  const offsets = moths.map(() => ({ x: 0, z: 0, y: 0 }));
   for (const idxs of byCell.values()) {
     if (idxs.length < 2) continue;
     idxs.forEach((idx, j) => {
       const a = (j / idxs.length) * Math.PI * 2 + 0.6;
-      offsets[idx] = { x: Math.cos(a) * 0.3, z: Math.sin(a) * 0.3 };
+      offsets[idx] = { x: Math.cos(a) * 0.4, z: Math.sin(a) * 0.4, y: j * 0.17 };
     });
   }
   return offsets;
@@ -676,16 +765,20 @@ function buildBreezeRow(lv, row) {
   ribbon.rotation.x = -Math.PI / 2;
   ribbon.position.set(0, 0.085, p.z);
   g.add(ribbon);
-  const chevMat = new THREE.MeshBasicMaterial({ color: 0xa8e6de,
-    transparent: true, opacity: 0.7, depthWrite: false });
+  const chevMat = new THREE.MeshBasicMaterial({ color: 0xc4f2ea,
+    transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
   const chevrons = [];
+  // a flat double-chevron arrow laid on the flags, pointing downwind
+  const arrow = new THREE.Shape();
+  arrow.moveTo(-0.34, 0.3); arrow.lineTo(0.06, 0); arrow.lineTo(-0.34, -0.3);
+  arrow.lineTo(-0.16, 0); arrow.closePath();
+  const arrowGeo = new THREE.ShapeGeometry(arrow);
   for (let x = 0; x < lv.w; x++) {
     const cp = cellPos(lv, x, row.y);
-    const chev = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.56, 4), chevMat);
-    chev.rotation.x = Math.PI / 2;
-    chev.rotation.y = row.dx > 0 ? -Math.PI / 2 : Math.PI / 2;
-    chev.scale.set(1, 1, 0.32);
-    chev.position.set(cp.x, 0.12, cp.z);
+    const chev = new THREE.Mesh(arrowGeo, chevMat);
+    chev.rotation.x = -Math.PI / 2;
+    chev.rotation.z = row.dx > 0 ? 0 : Math.PI;
+    chev.position.set(cp.x, 0.13, cp.z);
     g.add(chev);
     chevrons.push(chev);
   }
@@ -706,38 +799,71 @@ function buildBoard(lv) {
   // stone-flag garden bed under the grid
   const bedW = lv.w * CELL + 0.9; const bedH = lv.h * CELL + 0.9;
   const bed = new THREE.Mesh(new THREE.BoxGeometry(bedW, 0.22, bedH),
-    new THREE.MeshStandardMaterial({ color: 0x46537c, roughness: 0.9 }));
+    new THREE.MeshStandardMaterial({ color: 0x2c2a44, roughness: 1 }));
   bed.position.y = -0.11; bed.receiveShadow = true;
   board.add(bed);
   const trim = new THREE.Mesh(new THREE.BoxGeometry(bedW + 0.24, 0.1, bedH + 0.24), brassMat);
   trim.position.y = -0.2;
   board.add(trim);
   const tileGeo = new THREE.BoxGeometry(CELL * 0.94, 0.07, CELL * 0.94);
-  const tileMats = [0x93a2c4, 0x7f8fb4].map((c) => new THREE.MeshStandardMaterial({
-    map: stoneTex, color: c, roughness: 0.85 }));
+  const tileMats = [0xe8ecf6, 0xc9d4ea, 0xf0e9d6, 0xbccbe4]
+    .map((c) => new THREE.MeshStandardMaterial({
+      map: stoneTex, color: c, roughness: 0.82 }));
   for (let y = 0; y < lv.h; y++) {
     for (let x = 0; x < lv.w; x++) {
-      const tile = new THREE.Mesh(tileGeo, tileMats[(x + y) % 2]);
+      const tile = new THREE.Mesh(tileGeo, tileMats[((x * 7 + y * 13) % 4 + 4) % 4]);
       const p = cellPos(lv, x, y);
       tile.position.set(p.x, 0.035, p.z);
       tile.receiveShadow = true;
       board.add(tile);
     }
   }
-  // hedges: clipped silver-green blocks with rounded crowns
-  const hedgeGeo = new THREE.BoxGeometry(CELL * 0.92, 0.78, CELL * 0.92);
-  const crownGeo = new THREE.SphereGeometry(CELL * 0.5, 10, 8);
+  // stone edging + brass corner finials frame the bed
+  const edgeGeo = new THREE.BoxGeometry(0.34, 0.3, 0.34);
+  const edgeMat = new THREE.MeshStandardMaterial({
+    map: stoneTex, color: 0x9fb0d0, roughness: 0.9 });
+  const edgeAt = (x, z) => {
+    const stone = new THREE.Mesh(edgeGeo, edgeMat);
+    stone.position.set(x, 0.02, z);
+    stone.rotation.y = ((x * 13 + z * 7) % 1) * 0.5;
+    stone.castShadow = true; stone.receiveShadow = true;
+    board.add(stone);
+  };
+  for (let x = -bedW / 2 + 0.2; x <= bedW / 2 - 0.1; x += 0.42) {
+    edgeAt(x, -bedH / 2 - 0.05); edgeAt(x, bedH / 2 + 0.05);
+  }
+  for (let z = -bedH / 2 + 0.45; z <= bedH / 2 - 0.35; z += 0.42) {
+    edgeAt(-bedW / 2 - 0.05, z); edgeAt(bedW / 2 + 0.05, z);
+  }
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.62, 8), ironMat);
+    post.position.set(sx * (bedW / 2 + 0.05), 0.31, sz * (bedH / 2 + 0.05));
+    post.castShadow = true;
+    board.add(post);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), brassMat);
+    ball.position.set(post.position.x, 0.72, post.position.z);
+    board.add(ball);
+  });
+  // hedges: clipped silver-green topiary — leaf-textured block with
+  // a three-lobed crown, varied deterministically per cell
+  const hedgeGeo = new THREE.BoxGeometry(CELL * 0.92, 0.72, CELL * 0.92);
+  const crownGeo = new THREE.SphereGeometry(CELL * 0.42, 12, 10);
   for (const [hx, hy] of lv.hedges) {
     const p = cellPos(lv, hx, hy);
+    const vary = ((hx * 31 + hy * 17) % 10) / 10;
     const block = new THREE.Mesh(hedgeGeo, hedgeMat);
-    block.position.set(p.x, 0.46, p.z);
+    block.position.set(p.x, 0.43, p.z);
+    block.rotation.y = (vary - 0.5) * 0.08;
     block.castShadow = true; block.receiveShadow = true;
     board.add(block);
-    const crown = new THREE.Mesh(crownGeo, hedgeTopMat);
-    crown.scale.set(0.95, 0.42, 0.95);
-    crown.position.set(p.x, 0.88, p.z);
-    crown.castShadow = true;
-    board.add(crown);
+    [[0, 0.92, 0, 1.05], [-0.3, 0.8, 0.22, 0.72], [0.3, 0.82, -0.2, 0.78]]
+      .forEach(([ox, oy, oz, sc], ci) => {
+        const crown = new THREE.Mesh(crownGeo, ci ? hedgeMat : hedgeTopMat);
+        crown.scale.set(sc, sc * 0.55, sc);
+        crown.position.set(p.x + ox, oy + vary * 0.06, p.z + oz);
+        crown.castShadow = true;
+        board.add(crown);
+      });
   }
   lampViews = lv.lamps.map((lampDef) => {
     const view = buildLamp(lampDef);
@@ -757,7 +883,7 @@ function buildBoard(lv) {
   mothViews = lv.moths.map((mothDef, i) => {
     const view = buildMoth(mothDef);
     const p = cellPos(lv, mothDef.x, mothDef.y);
-    view.pos.set(p.x + startOffsets[i].x, 1.05, p.z + startOffsets[i].z);
+    view.pos.set(p.x + startOffsets[i].x, 1.05 + startOffsets[i].y, p.z + startOffsets[i].z);
     view.group.position.copy(view.pos);
     board.add(view.group);
     view.ring.position.set(view.pos.x, 0.06, view.pos.z);
@@ -773,19 +899,24 @@ function buildBoard(lv) {
       board.add(view.group);
       return view;
     });
-  batView = null;
+  batView = null; patrolMat = null;
   if (lv.systems && lv.systems.bat) {
-    const dotMat = new THREE.MeshBasicMaterial({ color: 0xb79ce0,
-      transparent: true, opacity: 0.4, depthWrite: false });
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xd3bdf2,
+      transparent: true, opacity: 0.85, depthWrite: false });
+    patrolMat = dotMat;
     const seen = new Set();
     for (const [px, py] of lv.systems.bat.patrol) {
       const k = px + ',' + py;
       if (seen.has(k)) continue;
       seen.add(k);
-      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), dotMat);
       const dp = cellPos(lv, px, py);
+      const ringMark = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 6, 26), dotMat);
+      ringMark.rotation.x = Math.PI / 2;
+      ringMark.position.set(dp.x, 0.1, dp.z);
+      board.add(ringMark);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), dotMat);
       dot.rotation.x = -Math.PI / 2;
-      dot.position.set(dp.x, 0.09, dp.z);
+      dot.position.set(dp.x, 0.1, dp.z);
       board.add(dot);
     }
     batView = buildBat();
@@ -804,19 +935,20 @@ let camIntroAt = 0;
 function frameCamera(lv) {
   const aspect = innerWidth / innerHeight;
   const portrait = aspect < 0.75;
-  camera.fov = portrait ? 56 : 42;
+  camera.fov = portrait ? 66 : 42;
   camera.updateProjectionMatrix();
   // Per-garden framing: tall courts (6x9) get headroom for the HUD
   // strip and lamp bar; wide gardens shift right of the garden card
   // on desktop and centre up in portrait where the card docks low.
-  const needW = (lv.w * CELL) / 2 + (portrait ? 0.9 : 1.9);
+  const needW = (lv.w * CELL) / 2 + (portrait ? 0.35 : 1.9);
   const needH = (lv.h * CELL) / 2 + (lv.h >= 8 ? 2.1 : 1.55);
   const vFov = THREE.MathUtils.degToRad(camera.fov) / 2;
   const distW = needW / (Math.tan(vFov) * aspect);
   const distH = needH / Math.tan(vFov);
   const dist = Math.max(distW, distH) * 1.03 + 1.0;
   const shiftX = portrait ? 0 : -0.65;
-  camera.userData.basePos = new THREE.Vector3(shiftX, dist * 0.82, dist * 0.78);
+  camera.userData.basePos = new THREE.Vector3(shiftX,
+    dist * (portrait ? 0.95 : 0.82), dist * (portrait ? 0.64 : 0.78));
   camera.userData.lookAt = new THREE.Vector3(shiftX, 0.3, lv.h >= 8 ? -0.15 : -0.4);
   camera.position.copy(camera.userData.basePos);
   camera.lookAt(camera.userData.lookAt);
@@ -1226,7 +1358,7 @@ function flutter() {
     const view = mothViews[i];
     const cell = cellPos(level, moth.x, moth.y);
     const rest = new THREE.Vector3(cell.x + offsets[i].x,
-      moth.delivered ? 1.12 : 1.05, cell.z + offsets[i].z);
+      moth.delivered ? 1.12 : 1.05 + offsets[i].y, cell.z + offsets[i].z);
     const segments = [];
     let cursor = view.pos.clone();
     for (const ev of r.events) {
@@ -1547,6 +1679,7 @@ function animate() {
     view.globeMat.emissiveIntensity = 0.04 + view.litVisual * 2.4 * flicker + view.flare * 1.6;
     view.globeMat.color.setHex(view.litVisual > 0.5 ? 0xffe0ae : 0x8a93b8);
     view.glow.material.opacity = view.litVisual * 0.75 * flicker + view.flare * 0.3;
+    view.pool.material.opacity = view.litVisual * 0.42 * flicker;
     const s = 2.4 + view.flare * 1.5;
     view.glow.scale.set(s, s, 1);
     view.ring.material.emissiveIntensity =
@@ -1559,7 +1692,7 @@ function animate() {
     view.shy = Math.max(0, view.shy - dt * 2.2);
     const shyDip = Math.sin(view.shy * Math.PI) * 0.45;
     view.petals.forEach((pivot) => {
-      pivot.rotation.z = -(0.95 - view.bloom * 0.85) - shyDip * 0.5;
+      pivot.rotation.z = (0.58 - view.bloom * 0.58) - shyDip * 0.5;
     });
     view.head.rotation.z = Math.sin(elapsed * 0.9 + i * 1.7) * 0.045
       + Math.sin(elapsed * 26) * shyDip * 0.14;
@@ -1708,6 +1841,7 @@ function animate() {
         ? 0.25 : 0.75 + Math.sin(elapsed * 4) * 0.3;
     }
   }
+  if (patrolMat) patrolMat.opacity = 0.72 + Math.sin(elapsed * 4) * 0.2;
   // breeze ribbons: chevrons drift the way it blows; the row
   // brightens when the next Flutter is a named breeze turn.
   breezeViews.forEach((view) => {
@@ -1717,7 +1851,7 @@ function animate() {
     view.ribbon.material.opacity += (targetOpacity
       - view.ribbon.material.opacity) * Math.min(1, dt * 4);
     view.chevMat.opacity = blowsNext
-      ? 0.85 + Math.sin(elapsed * 6) * 0.15 : 0.62;
+      ? 0.95 + Math.sin(elapsed * 6) * 0.05 : 0.8;
     const span = level.w * CELL;
     view.chevrons.forEach((chev, ci) => {
       const base = cellPos(level, ci, view.row.y).x;
