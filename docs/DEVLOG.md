@@ -1,5 +1,21 @@
 # Moth & Moonflower — devlog
 
+## v1.0.0 — Moonset Release (M6, 2026-12-16)
+
+The release build: the playtested v0.5.0 garden, versioned and
+tagged with no gameplay, feel or UI changes. Twelve gardens in four
+acts, each solver-certified at par with budgets at par+3; toggle the
+lamps for free, Flutter to drift every moth toward its nearest lit
+lamp, and settle each moth on its own moonflower before moonset.
+From Garden 7 the breeze rows, the bat patrol and the pollen purse
+interact — wind can carry a moth clear of the bat or straight into
+it, and spare turns bank the rescues that earlier speed earns.
+Moonlit stone flags, silver-leaf topiary, trumpet moonflowers,
+patterned moth wings and a glasshouse menu over the live animated
+night garden. Visual scorecard 2.7 average, no category below 2;
+random, all-lamps-on, same-toggle, single-lamp and no-input bots
+fail every garden.
+
 ## v0.5.0 — Moonlit Stone & Silver Leaves (M5 PEAK pass, 2026-12-16)
 
 A display pass, judged screenshot-first. The board is now pale
