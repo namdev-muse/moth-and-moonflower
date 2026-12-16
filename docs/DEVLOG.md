@@ -1,5 +1,41 @@
 # Moth & Moonflower — devlog
 
+## v0.3.0 — Wings & Lamplight (M3 feel & juice, 2026-12-16)
+
+The core verb gets its game-feel pass; no sim rules changed, pars
+and bot gates untouched.
+
+- **Lamp flare anticipation/settle:** toggling fires an expanding
+  silver pulse ring, the globe overshoots and settles, the lamp
+  button pops, and each lamp chimes its own pentatonic note so the
+  ear knows which lamp flared.
+- **Flight:** moths crouch before launch, arc with banking into
+  turns and pitch, wings beat fast–glide–flare across the arc, and
+  a pollen-dust trail marks the path. Landing squash on arrival.
+  Idle moths face their nearest lit lamp; moths sharing a cell fan
+  out instead of merging over the flower.
+- **Named poses:** wrong-colour flowers make the moth dart in and
+  recoil while the bloom flinches shut; basking hops in lamplight
+  with amber sparkle; hedge-shadow sinks the moth low with folded
+  wings. Each carries a small world pop plus its toast.
+- **Bloom burst:** delivery expands a colour ring, petals overshoot
+  open, and the win panel waits for the burst instead of hiding the
+  settled garden. Flower colour domes and soil rings enlarged.
+- **Moonset pressure:** the HUD moon (and the Flutter button's moon)
+  thins to a crescent as turns spend, the count pulses inside three
+  turns, the vignette deepens, moonlight dims, and a low silver tick
+  sounds. Projected score replaces the dead 0-until-win readout.
+- **Legibility plumbing:** multi-event toasts queue one line at a
+  time (deliveries first) with reading-time scaling; denials get a
+  rose toast, a Flutter-button shake and a vignette flash; key 4 in
+  a 3-lamp garden is now a named denial; inputs pressed mid-flight
+  are buffered and fire on landing; the hint no longer duplicates
+  the garden card on desktop.
+- **Audio mix:** bus compression, ambience lift as lamps light and
+  moths settle, delivery arpeggios that climb as the garden fills.
+- **Camera:** per-garden framing (tall courts get headroom, portrait
+  centres) with a one-second entry dolly.
+
 ## v0.2.0 — Twelve Gardens (M2 level craft, 2026-12-16)
 
 The round grows from 3 gardens to **12 in four acts**, pars
