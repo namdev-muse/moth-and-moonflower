@@ -1,5 +1,30 @@
 # Moth & Moonflower — devlog
 
+## v0.2.0 — Twelve Gardens (M2 level craft, 2026-12-16)
+
+The round grows from 3 gardens to **12 in four acts**, pars
+sawtoothing per act (rest beat opens, spike closes):
+9/10/6 · 8/9/12 · 8/10/9 · 7/10/13, budgets par+3.
+
+- **Act II, The Glasshouse Rows:** Undine the aqua moth joins
+  (The Aqua Crossing), the wrong-colour brake becomes a parking
+  tool, and Four Wings at Dusk runs four moths through three lamp
+  phases with capture traps on every shortcut.
+- **Act III, The Hedge Maze:** crossing bells, a hedge wall a moth
+  must slide up and through the top gap, and Two Lamps Burning
+  teaches combo shepherding in pairs.
+- **Act IV, The Last Moon:** a tall 6×9 fountain court, a tempting
+  centre lamp that is nearest to everyone and right for no one, and
+  Moonset — four moths, every trick, par 13.
+- Every garden hand-designed with a readable phase line first, then
+  solver-certified (exact BFS over lamp subsets through the real
+  rules) and bot-gated: random 0/500, all-on / same-toggle /
+  single-lamp / no-input all fail. Several drafts died to solver
+  shortcuts and random wins and were redesigned — gates never
+  weakened.
+- Menu garden book now groups cards under act headings with a
+  silver-filigree scroll rail.
+
 ## v0.1.0 — First Bloom (M1 core, built locally 2026-12-16)
 
 Game #48 of the rolling sprint (second 3D game of the loop), chained
