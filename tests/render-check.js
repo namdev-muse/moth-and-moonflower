@@ -1,7 +1,9 @@
-// Moth & Moonflower v0.3.0 — headless render check: menu renders
-// v0.3.0 over the live garden, denial names itself, the solver line
+// Moth & Moonflower v0.4.0 — headless render check: menu renders
+// v0.4.0 over the live garden, denial names itself, the solver line
 // wins Garden 1 through public inputs (lamp buttons + Flutter),
-// all-lamps-on spam loses, pause/settings/how screens open, and no
+// all-lamps-on spam loses, pause/settings/how screens open, the
+// depth systems wake in Gardens 7-8 (live chips, breeze turn,
+// pollen banked on the win, hush spent in Garden 8), and no
 // console errors anywhere. Run: node tests/render-check.js
 import { launchGame, makeChecker } from './browser-harness.js';
 import { LEVELS, solve } from '../physics.js';
@@ -20,8 +22,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is Moth & Moonflower',
     (await page.locator('#screen-menu h1').innerText()).includes('Moonflower'));
-  check('hook reports v0.3.0',
-    await page.evaluate(() => window.__moth.version) === '0.3.0');
+  check('hook reports v0.4.0',
+    await page.evaluate(() => window.__moth.version) === '0.4.0');
   check('twelve garden cards in four acts',
     await page.locator('.level-card').count() === 12
     && await page.locator('.act-head').count() === 4);
@@ -155,6 +157,63 @@ try {
   check('wrong-flower toast carries denial kind',
     (await page.locator('#toast').getAttribute('class')).includes('toast-denial'),
     await page.locator('#toast-text').innerText());
+
+  // M4 depth systems: Garden 7 breeze chip live, rescue row shown,
+  // hush denied by name (no bat), borrow denied by name (empty purse)
+  await page.evaluate(() => window.__moth.startLevel(7));
+  await page.waitForTimeout(300);
+  check('garden 7 breeze chip live with named turns',
+    (await page.locator('#chip-breeze').getAttribute('class')).includes('live-breeze')
+    && /2·5·8/.test(await page.locator('#chip-breeze').innerText()));
+  check('garden 7 bat chip still sealed, pollen chip live',
+    (await page.locator('#chip-bat').innerText()).startsWith('?')
+    && (await page.locator('#chip-pollen').getAttribute('class')).includes('live-pollen'));
+  check('rescue row visible in a pollen garden',
+    await page.locator('#rescue-row:not(.hidden)').count() === 1);
+  await page.keyboard.press('h');
+  await page.waitForTimeout(250);
+  check('hush with no bat denied by name',
+    /No bat patrols/.test(await page.locator('#toast-text').textContent()));
+  await page.keyboard.press('t');
+  await page.waitForTimeout(250);
+  check('borrow with empty purse denied by name',
+    /costs 3 pollen/.test(await page.locator('#toast-text').textContent()));
+  // Solver line wins Garden 7 at par; spare turns bank 3 pollen.
+  // After turn 1 the breeze chip pulses: it blows on turn 2.
+  const g7line = solve(LEVELS[6]);
+  for (const [stepIdx, step] of g7line.entries()) {
+    for (const id of step.toggles) {
+      const idx = LEVELS[6].lamps.findIndex((l) => l.id === id);
+      await page.keyboard.press(String(idx + 1));
+    }
+    await page.keyboard.press(' ');
+    await waitIdle();
+    await page.waitForTimeout(80);
+    if (stepIdx === 0) {
+      check('breeze chip pulses before a breeze turn',
+        (await page.locator('#chip-breeze').getAttribute('class')).includes('blowing'));
+    }
+  }
+  const g7 = await page.evaluate(() => window.__moth.state());
+  check('garden 7 solver win banks 3 pollen',
+    g7.status === 'won' && g7.turns === LEVELS[6].par && g7.pollenBanked === 3,
+    `${g7.status} in ${g7.turns}, banked ${g7.pollenBanked}`);
+  await page.waitForTimeout(1700);
+  check('complete text names the banked pollen',
+    /bank 3 pollen/.test(await page.locator('#complete-text').innerText()));
+  // Next garden: the bat is awake and the purse carries over.
+  await jsClick('#btn-next');
+  await page.waitForTimeout(400);
+  check('garden 8 bat chip live, purse carried over',
+    (await page.locator('#chip-bat').getAttribute('class')).includes('live-bat')
+    && /Pollen 3/.test(await page.locator('#chip-pollen').innerText()));
+  await page.keyboard.press('h');
+  await page.waitForTimeout(300);
+  const g8 = await page.evaluate(() => window.__moth.state());
+  check('hush spends 2 pollen and arms',
+    g8.hushed === true && g8.pollen === 1, JSON.stringify(g8));
+  check('hush button shows armed state',
+    (await page.locator('#btn-hush').getAttribute('class')).includes('armed'));
 
   check('no console errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {

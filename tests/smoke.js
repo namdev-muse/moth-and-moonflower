@@ -1,8 +1,9 @@
-// Moth & Moonflower v0.3.0 — smoke tests for the pure sim:
+// Moth & Moonflower v0.4.0 — smoke tests for the pure sim:
 // level structure, solver-certified pars, named denials, movement
 // rules (nearest lamp, tie-breaks, hedge shadow, bask, wrong
-// flower), scoring, and the seeded depth systems (breeze, bat,
-// pollen) including the breeze-into-bat interaction.
+// flower), scoring, and the bound depth systems (breeze from
+// Garden 7, bat from Garden 8, pollen purse) including the
+// breeze-into-bat interaction and the nectar economy.
 // Run: node tests/smoke.js
 import {
   VERSION, COLOURS, LEVELS, levelById, createState, cloneState,
@@ -16,11 +17,11 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version is 0.3.0', VERSION === '0.3.0', VERSION);
+check('version is 0.4.0', VERSION === '0.4.0', VERSION);
 check('twelve gardens in four acts', LEVELS.length === 12
   && new Set(LEVELS.map((l) => l.act)).size === 4, LEVELS.length);
 check('pars sawtooth by act', LEVELS.map((l) => l.par).join('/')
-  === '9/10/6/8/9/12/8/10/9/7/10/13',
+  === '9/10/6/8/9/12/7/11/8/9/9/11',
   LEVELS.map((l) => l.par).join('/'));
 
 for (const lv of LEVELS) {
@@ -40,7 +41,11 @@ for (const lv of LEVELS) {
   check(`garden ${lv.id}: entities inside grid`,
     [...lv.lamps, ...lv.moths, ...lv.flowers]
       .every((e) => e.x >= 0 && e.y >= 0 && e.x < lv.w && e.y < lv.h));
-  check(`garden ${lv.id}: depth systems sealed at M1`, lv.systems === null);
+  if (lv.id <= 6) {
+    check(`garden ${lv.id}: depth systems sealed`, lv.systems === null);
+  } else {
+    check(`garden ${lv.id}: pollen purse open`, !!(lv.systems && lv.systems.pollen));
+  }
   const line = solve(lv);
   check(`garden ${lv.id}: solver certifies par ${lv.par}`,
     Array.isArray(line) && line.length === lv.par,
@@ -59,6 +64,50 @@ for (const lv of LEVELS) {
     rankFor(lv, lv.par) === 'S' && rankFor(lv, lv.par + 2) === 'A'
     && rankFor(lv, lv.budget) === 'B');
   check(`garden ${lv.id}: win score positive`, scoreFor(lv, st) > 0, scoreFor(lv, st));
+}
+
+// --- depth systems bind one at a time, then combined (M4) ---
+{
+  const sys = (id) => LEVELS[id - 1].systems || {};
+  check('garden 7 teaches breeze alone', !!sys(7).breeze && !sys(7).bat);
+  check('garden 8 teaches bat alone', !!sys(8).bat && !sys(8).breeze);
+  check('gardens 9-12 combine breeze + bat + pollen',
+    [9, 10, 11, 12].every((id) => sys(id).breeze && sys(id).bat && sys(id).pollen));
+  check('breeze turns are named inside the budget',
+    LEVELS.slice(6).every((lv) => !lv.systems.breeze
+      || lv.systems.breeze.rows.every((r) => r.turns.every((t) => t >= 1 && t <= lv.budget))));
+  check('bat patrol cells are inside the grid and off hedges',
+    LEVELS.slice(6).every((lv) => !lv.systems.bat
+      || lv.systems.bat.patrol.every(([x, y]) => x >= 0 && y >= 0 && x < lv.w && y < lv.h
+        && !lv.hedges.some(([hx, hy]) => hx === x && hy === y))));
+  // Economy: a par win in a pollen garden banks exactly the spare
+  // (3); a borrowed turn never re-banks or inflates the score.
+  const lv7 = LEVELS[6];
+  const st7 = createState(lv7);
+  for (const step of solve(lv7)) {
+    step.toggles.forEach((t) => applyToggle(lv7, st7, t));
+    applyFlutter(lv7, st7);
+  }
+  check('par win banks 3 pollen', st7.status === 'won' && st7.pollenBanked === 3
+    && st7.pollen === 3, `${st7.status} banked ${st7.pollenBanked}`);
+  const lvB = { ...LEVELS[6], budget: LEVELS[6].par };
+  const stB = createState(lvB, { pollen: 3 });
+  spendPollen(lvB, stB, 'turn'); // borrow: budget par+1, purse 0
+  for (const step of solve(LEVELS[6])) {
+    step.toggles.forEach((t) => applyToggle(lvB, stB, t));
+    applyFlutter(lvB, stB);
+  }
+  check('borrowed turn does not re-bank or inflate score',
+    stB.status === 'won' && stB.pollenBanked === 0 && stB.pollen === 0
+    && scoreFor(lvB, stB) === Math.max(100, 1000 - stB.toggles * 5),
+    `banked ${stB.pollenBanked} score ${scoreFor(lvB, stB)}`);
+  // Rescue denials name themselves.
+  const st8 = createState(LEVELS[7], { pollen: 5 });
+  check('hush arms in a bat garden', spendPollen(LEVELS[7], st8, 'hush').ok && st8.hushed);
+  check('double hush denied by name',
+    spendPollen(LEVELS[7], st8, 'hush').reason === 'already-hushed');
+  check('hush with no bat denied by name',
+    spendPollen(LEVELS[6], createState(LEVELS[6], { pollen: 5 }), 'hush').reason === 'no-bat');
 }
 
 // --- named denials cost nothing ---
@@ -172,7 +221,7 @@ function synth(over) {
     levelById(2).name === 'The Hedge Bays' && levelById(77) === null);
 }
 
-// --- seeded depth systems (bound at M4) ---
+// --- depth-system mechanics on synthetic gardens ---
 {
   const lv = synth({
     systems: {
